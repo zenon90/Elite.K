@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الإعدادات - ELITE EMPIRE</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container">
+    <div class="card hero-card">
+      <div id="settingsHeroIcon"></div>
+      <h2 class="hero-title" style="font-size:26px;">الإعدادات</h2>
+      <p style="color:var(--text-muted);">المظهر، سمة المحادثات، الرسائل المحفوظة، الوسائط، والخصوصية</p>
+    </div>
+
+    <!-- 1. Theme Mode -->
+    <div class="card">
+      <h3 style="color:var(--gold-light); margin-bottom:10px;">1. وضع المظهر</h3>
+      <select id="themeModeSelect">
+        <option value="system">النظام (الافتراضي حسب إعدادات الجهاز)</option>
+        <option value="auto">تلقائي (مظلم في الليل وفاتح في النهار)</option>
+        <option value="reverse">عكسي (مظلم في النهار وفاتح في الليل)</option>
+        <option value="dark">داكن (مظلم دائماً)</option>
+        <option value="light">فاتح (فاتح دائماً)</option>
+      </select>
+    </div>
+
+    <!-- 2. Global Chat Theme -->
+    <div class="card">
+      <h3 style="color:var(--gold-light); margin-bottom:10px;">2. سمة المحادثات الخاصة</h3>
+      <label>خلفية المحادثات (من المعرض)</label>
+      <input type="file" id="globalChatBgFile" accept="image/*">
+      <label>لون فقاعة الدردشة الصادرة</label>
+      <input type="color" id="globalOutColor" value="#4a148c">
+      <label>لون فقاعة الدردشة الواردة</label>
+      <input type="color" id="globalInColor" value="#1e1633">
+      <label>تصميم فقاعات الدردشة (20 تصميماً مختلفاً)</label>
+      <select id="globalBubbleDesign"></select>
+
+      <div id="bubblePreviewBox" style="padding:14px; border-radius:12px; background:#090512; border:1px solid var(--card-border); margin-bottom:12px; display:flex; flex-direction:column; gap:8px;">
+        <div id="previewOutBubble" style="align-self:flex-start; padding:10px 14px; color:#fff; font-size:13px;">معاينة الفقاعة الصادرة</div>
+        <div id="previewInBubble" style="align-self:flex-end; padding:10px 14px; color:#fff; font-size:13px;">معاينة الفقاعة الواردة</div>
+      </div>
+
+      <button id="saveGlobalThemeBtn" class="btn btn-gold" style="width:100%;">حفظ سمة المحادثات</button>
+    </div>
+
+    <!-- 3. Saved Messages -->
+    <div class="card">
+      <h3 style="color:var(--gold-light); margin-bottom:10px;">3. الرسائل المحفوظة</h3>
+      <div id="savedMsgsBox" class="stack-list"></div>
+    </div>
+
+    <!-- 4. All Shared Media (Excluding View-Once) -->
+    <div class="card">
+      <h3 style="color:var(--gold-light); margin-bottom:10px;">4. معرض الوسائط المستلمة والمرسلة</h3>
+      <div id="allMediaGallery" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:8px;"></div>
+    </div>
+
+    <!-- 5. Privacy & Password -->
+    <div class="card">
+      <h3 style="color:var(--gold-light); margin-bottom:10px;">5. الخصوصية والأمان</h3>
+      <label>خصوصية رقم الهاتف</label>
+      <select id="privacyPhoneSelect">
+        <option value="public">عام (يظهر في الملف الشخصي)</option>
+        <option value="hidden">مخفي</option>
+      </select>
+      <label>آخر ظهور ومتصل الآن</label>
+      <select id="privacyLastSeenSelect">
+        <option value="everyone">الجميع</option>
+        <option value="nobody">لا أحد</option>
+      </select>
+      <label>تغيير كلمة المرور</label>
+      <input type="password" id="settingsNewPass" placeholder="أدخل كلمة المرور الجديدة (اختياري)">
+      <button id="savePrivacyBtn" class="btn btn-gold" style="width:100%;">حفظ إعدادات الخصوصية</button>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initLayout, NEON_ICONS, BUBBLE_DESIGNS, applyThemeMode, getCurrentUser, setCurrentUser, ghGet, ghSet, ghUploadFile } from "./app.js";
+
+    initLayout("settings");
+    document.getElementById("settingsHeroIcon").innerHTML = NEON_ICONS.settings.replace('class="neon-icon"', 'class="neon-icon-lg"');
+
+    const me = getCurrentUser();
+
+    // 1. Theme Mode
+    const modeSel = document.getElementById("themeModeSelect");
+    modeSel.value = localStorage.getItem("elite_theme_mode") || "system";
+    modeSel.addEventListener("change", () => {
+      localStorage.setItem("elite_theme_mode", modeSel.value);
+      applyThemeMode();
+    });
+
+    // 2. Bubble Designs & Live Preview
+    const designSel = document.getElementById("globalBubbleDesign");
+    designSel.innerHTML = BUBBLE_DESIGNS.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
+
+    const savedTheme = JSON.parse(localStorage.getItem("elite_global_chat_theme") || "{}");
+    if (savedTheme.outColor) document.getElementById("globalOutColor").value = savedTheme.outColor;
+    if (savedTheme.inColor) document.getElementById("globalInColor").value = savedTheme.inColor;
+    if (savedTheme.designId) designSel.value = String(savedTheme.designId);
+
+    function updateBubblePreview() {
+      const outC = document.getElementById("globalOutColor").value;
+      const inC = document.getElementById("globalInColor").value;
+      const d = BUBBLE_DESIGNS.find(x => x.id === Number(designSel.value)) || BUBBLE_DESIGNS[0];
+      const pOut = document.getElementById("previewOutBubble");
+      const pIn = document.getElementById("previewInBubble");
+      pOut.style.cssText = `align-self:flex-start; padding:10px 14px; color:#fff; font-size:13px; background:${outC}; border-radius:${d.radius}; border:${d.border};`;
+      pIn.style.cssText = `align-self:flex-end; padding:10px 14px; color:#fff; font-size:13px; background:${inC}; border-radius:${d.radius}; border:${d.border};`;
+    }
+    updateBubblePreview();
+
+    document.getElementById("globalOutColor").addEventListener("input", updateBubblePreview);
+    document.getElementById("globalInColor").addEventListener("input", updateBubblePreview);
+    designSel.addEventListener("change", updateBubblePreview);
+
+    document.getElementById("saveGlobalThemeBtn").addEventListener("click", async () => {
+      const bgFile = document.getElementById("globalChatBgFile").files[0];
+      let bgUrl = savedTheme.bgUrl || "";
+      if (bgFile) {
+        const up = await ghUploadFile("themes", bgFile);
+        if (up.url) bgUrl = up.url;
+      }
+      localStorage.setItem("elite_global_chat_theme", JSON.stringify({
+        bgUrl,
+        outColor: document.getElementById("globalOutColor").value,
+        inColor: document.getElementById("globalInColor").value,
+        designId: Number(designSel.value)
+      }));
+      alert("تم حفظ سمة المحادثات وتطبيقها على جميع الدردشات.");
+    });
+
+    // 3 & 4. Saved Messages & Media Gallery
+    if (me) {
+      const notes = (await ghGet("notes")) || {};
+      const myNotes = notes[me.phone] || [];
+      document.getElementById("savedMsgsBox").innerHTML = myNotes.length
+        ? myNotes.map(n => `
+          <div style="padding:10px; border-radius:10px; border:1px solid var(--gold-main);">
+            <span style="font-size:11px; color:#ffd700;">من محادثة: ${n.fromChat}</span>
+            <p style="font-size:13px; margin-top:4px;">${n.text}</p>
+          </div>
+        `).join("")
+        : `<p style="color:var(--text-muted); font-size:13px;">لا توجد رسائل محفوظة.</p>`;
+
+      const chats = (await ghGet("chats")) || {};
+      const mediaItems = [];
+      for (const [roomId, msgs] of Object.entries(chats)) {
+        if (!roomId.includes(me.phone) || !msgs) continue;
+        for (const m of Object.values(msgs)) {
+          if (m && m.mediaUrl && !m.viewOnce) mediaItems.push(m);
+        }
+      }
+      document.getElementById("allMediaGallery").innerHTML = mediaItems.length
+        ? mediaItems.map(m => m.isVideo
+          ? `<video src="${m.mediaUrl}" controls style="width:100%; height:100px; object-fit:cover; border-radius:10px;"></video>`
+          : `<img src="${m.mediaUrl}" style="width:100%; height:100px; object-fit:cover; border-radius:10px;">`
+        ).join("")
+        : `<p style="color:var(--text-muted); font-size:13px;">لا توجد وسائط.</p>`;
+
+      if (me.privacy) {
+        document.getElementById("privacyPhoneSelect").value = me.privacy.phone || "public";
+        document.getElementById("privacyLastSeenSelect").value = me.privacy.lastSeen || "everyone";
+      }
+
+      document.getElementById("savePrivacyBtn").addEventListener("click", async () => {
+        const users = (await ghGet("users")) || {};
+        const u = users[me.phone] || me;
+        u.privacy = {
+          phone: document.getElementById("privacyPhoneSelect").value,
+          lastSeen: document.getElementById("privacyLastSeenSelect").value
+        };
+        const newPass = document.getElementById("settingsNewPass").value.trim();
+        if (newPass) u.password = newPass;
+        users[me.phone] = u;
+        await ghSet("users", users);
+        setCurrentUser(u);
+        alert("تم حفظ إعدادات الخصوصية بنجاح.");
+      });
+    }
+  </script>
+</body>
+</html>

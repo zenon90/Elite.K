@@ -1,0 +1,14 @@
+{
+  "name": "elite-empire-bot",
+  "version": "2.0.0",
+  "description": "ELITE EMPIRE WhatsApp & Telegram Bot on bot-hosting.net backed by GitHub Storage",
+  "main": "bot-index.js",
+  "scripts": {
+    "start": "node bot-index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.9",
+    "node-cron": "^3.0.3",
+    "pino": "^9.0.0"
+  }
+}
