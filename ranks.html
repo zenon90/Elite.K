@@ -5,198 +5,146 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>رتب إمبراطورية ELITE</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="manifest" href="manifest.json">
 </head>
 <body>
   <main class="container">
-    <div class="card" style="text-align:center; border-color:var(--gold-light);">
-      <h2 style="color:var(--gold-light); display:flex; align-items:center; justify-content:center; gap:8px;">
-        <span id="ranksHeadIcon"></span> رتب إمبراطورية ELITE
-      </h2>
+    <div class="card" style="text-align:center;">
+      <h2 class="card-title" style="justify-content:center; font-size:21px;" id="ranksPageHeader">رتب إمبراطورية ELITE</h2>
     </div>
 
-    <div id="ranksViewArea" class="stack-list"></div>
+    <div id="ranksViewArea"></div>
   </main>
 
-  <!-- Rank Details & Video Modal -->
-  <div class="modal-backdrop hidden" id="rankDetailsModal">
-    <div class="modal-box">
-      <div id="rankModalMedia" style="margin-bottom:14px;"></div>
-      <h2 id="rankModalTitle" style="color:var(--gold-light); text-align:center;"></h2>
-      <p id="rankModalRole" style="color:#e08aff; text-align:center; font-weight:bold; margin:6px 0;"></p>
-      <p id="rankModalSub" style="color:var(--text-muted); text-align:center; font-size:13px;"></p>
-      <p id="rankModalBio" style="color:var(--text-main); line-height:1.7; margin:12px 0; text-align:center;"></p>
-      <div style="display:flex; gap:10px; margin-top:14px;">
-        <button id="deleteRankBtn" class="btn btn-danger hidden" style="flex:1;">حذف البطاقة</button>
-        <button id="closeRankModalBtn" class="btn" style="flex:1;">إغلاق</button>
+  <div class="modal-backdrop hidden" id="rankDetailModal">
+    <div class="modal-box" style="max-height:90vh; overflow-y:auto;">
+      <div id="modalMediaBox" style="margin-bottom:14px;"></div>
+      <h3 class="card-title" id="modalTitle" style="justify-content:center;"></h3>
+      <div id="modalBadge" style="text-align:center; margin-bottom:8px;"></div>
+      <div id="modalHolder" style="text-align:center; font-size:13px; color:var(--gold-main); margin-bottom:10px;"></div>
+      <p id="modalBio" style="font-size:14px; color:var(--text-muted); line-height:1.7; text-align:center; margin-bottom:16px;"></p>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn-danger hidden" id="deleteRankCardBtn" style="flex:1;">حذف البطاقة</button>
+        <button type="button" class="btn-secondary" id="closeRankModal" style="flex:1;">إغلاق</button>
       </div>
     </div>
   </div>
 
   <script type="module">
-    import { initLayout, getCurrentUser, isDeveloperUser, neonIcon, fleurSVG, infinityLoaderHTML, renderDesignMediaHTML, ghGet, ghSet } from "./app.js";
+    import {
+      initLayout, ghGet, ghSet, getCurrentUser, isDeveloperUser,
+      neonIcon, infinityLoaderHTML, renderDesignMediaHTML
+    } from "./app.js";
 
     initLayout("ranks");
-    document.getElementById("ranksHeadIcon").innerHTML = neonIcon("crown", "neon-icon");
+    document.getElementById("ranksPageHeader").innerHTML = `${neonIcon("crown")} رتب إمبراطورية ELITE`;
 
+    const viewArea = document.getElementById("ranksViewArea");
+    const modal = document.getElementById("rankDetailModal");
+    const delBtn = document.getElementById("deleteRankCardBtn");
     const user = getCurrentUser();
     const canDelete = user && (isDeveloperUser(user) || user.isEmperor || user.isViceEmperor);
-    const viewArea = document.getElementById("ranksViewArea");
-
-    let ranksData = {};
-    let selectedRankId = null;
 
     const SECTIONS = [
-      { key: "upper", title: "الرتب العليا", icon: "crown" },
-      { key: "gerousia", title: "الچيروسية", icon: "shield" },
-      { key: "royalty", title: "الملكية", icon: "crown" },
-      { key: "duchy", title: "الدوقية", icon: "sword" }
+      { id: "upper", title: "الرتب العليا", icon: "crown", desc: "اللورد، نواب اللورد، بالاتينا، الماركيز، المارشال، المستشارون" },
+      { id: "jirosiya", title: "الچيروسية", icon: "empire", desc: "مجلس الچيروسي ونواب الچيروسي" },
+      { id: "royal", title: "الملكية", icon: "admin", desc: "الملوك ونواب الملوك" },
+      { id: "ducal", title: "الدوقية", icon: "shield", desc: "الدوقات ونواب الدوق" }
     ];
 
-    function renderMainSections() {
-      let html = "";
-      SECTIONS.forEach(sec => {
-        const count = Object.values(ranksData).filter(r => r && r.category === sec.key).length;
-        html += `
-          <div class="section-card" style="cursor:pointer;" data-sec-key="${sec.key}">
-            <div style="margin-bottom:8px;">${neonIcon(sec.icon, "neon-icon-lg")}</div>
-            <h3>${sec.title}</h3>
-            <p style="color:var(--text-muted); font-size:13px; margin-top:6px;">عدد الرتب: ${count}</p>
+    let allCards = [];
+    let selectedCard = null;
+
+    function openCardModal(card) {
+      selectedCard = card;
+      document.getElementById("modalMediaBox").innerHTML = renderDesignMediaHTML(card.video, card.avatar);
+      document.getElementById("modalTitle").textContent = card.title || card.rank || "رتبة إمبراطورية";
+      document.getElementById("modalBadge").innerHTML = `<span class="rank-badge">${card.rank || ""}</span>`;
+      document.getElementById("modalHolder").textContent = card.holderName ? `حامل الرتبة: ${card.holderName}` : "";
+      document.getElementById("modalBio").textContent = card.bio || "لا توجد نبذة مضافة.";
+
+      if (canDelete && card.id) {
+        delBtn.classList.remove("hidden");
+      } else {
+        delBtn.classList.add("hidden");
+      }
+      modal.classList.remove("hidden");
+    }
+
+    document.getElementById("closeRankModal").onclick = () => {
+      modal.classList.add("hidden");
+      document.getElementById("modalMediaBox").innerHTML = "";
+    };
+
+    delBtn.onclick = async () => {
+      if (!selectedCard || !selectedCard.id) return;
+      if (!confirm("هل أنت متأكد من حذف هذه البطاقة نهائياً من التخزين؟")) return;
+      const cardsObj = (await ghGet("rankCards", true)) || {};
+      delete cardsObj[selectedCard.id];
+      await ghSet("rankCards", cardsObj);
+      modal.classList.add("hidden");
+      document.getElementById("modalMediaBox").innerHTML = "";
+      await loadRanks();
+    };
+
+    function renderSectionsList() {
+      viewArea.innerHTML = SECTIONS.map(sec => {
+        const count = allCards.filter(c => (c.section || "upper") === sec.id).length;
+        return `<div class="card section-nav-card" data-sec="${sec.id}" style="cursor:pointer;">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div class="card-title" style="margin:0;">${neonIcon(sec.icon)} ${sec.title}</div>
+            <span class="rank-badge">${count}</span>
           </div>
-        `;
-      });
-      viewArea.innerHTML = html;
+          <p style="font-size:13px; color:var(--text-muted); margin-top:8px;">${sec.desc}</p>
+        </div>`;
+      }).join("");
 
-      document.querySelectorAll("[data-sec-key]").forEach(card => {
-        card.addEventListener("click", () => {
-          openSectionView(card.getAttribute("data-sec-key"));
-        });
+      viewArea.querySelectorAll(".section-nav-card").forEach(el => {
+        el.onclick = () => renderSectionCards(el.dataset.sec);
       });
     }
 
-    function openSectionView(secKey) {
-      const sec = SECTIONS.find(s => s.key === secKey);
-      const items = Object.entries(ranksData)
-        .map(([id, r]) => ({ id, ...r }))
-        .filter(r => r.category === secKey);
+    function renderSectionCards(secId) {
+      const sec = SECTIONS.find(s => s.id === secId) || SECTIONS[0];
+      const filtered = allCards.filter(c => (c.section || "upper") === secId);
 
-      if (secKey === "upper") {
-        renderRankCardsList(sec.title, items, () => renderMainSections());
-        return;
-      }
-
-      // Group by subBranch (اسم الچيروسية / المملكة / الدوقية)
-      const branches = {};
-      items.forEach(item => {
-        const bName = (item.subBranch || "عام").trim();
-        branches[bName] = branches[bName] || [];
-        branches[bName].push(item);
-      });
-
-      const branchNames = Object.keys(branches);
-      let html = `<button class="btn" id="backSectionsBtn" style="margin-bottom:10px;">← العودة لأقسام الرتب</button>
-        <div class="card" style="text-align:center; border-color:var(--gold-light);">
-          <h3 style="color:var(--gold-light);">${sec.title}</h3>
+      let html = `<button type="button" class="btn-secondary" id="backToSectionsBtn" style="margin-bottom:14px;">العودة إلى أقسام الرتب</button>
+        <div class="card" style="text-align:center;">
+          <h3 class="card-title" style="justify-content:center;">${neonIcon(sec.icon)} ${sec.title}</h3>
         </div>`;
 
-      if (branchNames.length === 0) {
-        html += `<div class="card" style="text-align:center; color:var(--text-muted);">لا توجد رتب مضافة في هذا القسم بعد.</div>`;
+      if (!filtered.length) {
+        html += `<div class="card" style="text-align:center; color:var(--text-muted);">لا توجد بطاقات مضافة في هذا القسم حالياً.</div>`;
       } else {
-        branchNames.forEach(bName => {
-          html += `
-            <div class="section-card" style="cursor:pointer;" data-branch-name="${bName}">
-              <div style="margin-bottom:6px;">${neonIcon(sec.icon, "neon-icon-lg")}</div>
-              <h3>${bName}</h3>
-              <p style="color:var(--text-muted); font-size:13px; margin-top:4px;">الأعضاء: ${branches[bName].length}</p>
+        html += filtered.map((c, idx) => `
+          <div class="card rank-banner-card" data-idx="${idx}" style="padding:0; overflow:hidden; cursor:pointer;">
+            ${c.avatar ? `<img src="${c.avatar}" class="rank-card-banner" alt="${c.title || ""}" loading="lazy">` : `<div class="rank-card-banner" style="display:flex; align-items:center; justify-content:center;">${neonIcon(sec.icon)}</div>`}
+            <div style="padding:14px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <strong style="color:var(--gold-main); font-size:16px;">${c.title || c.rank}</strong>
+                <span class="rank-badge">${c.rank || ""}</span>
+              </div>
+              ${c.holderName ? `<div style="font-size:13px; color:var(--purple-neon); margin-top:4px;">${c.holderName}</div>` : ""}
+              ${c.bio ? `<p style="font-size:13px; color:var(--text-muted); margin-top:6px; line-height:1.5;">${c.bio}</p>` : ""}
             </div>
-          `;
-        });
+          </div>
+        `).join("");
       }
 
       viewArea.innerHTML = html;
-      document.getElementById("backSectionsBtn").addEventListener("click", renderMainSections);
-
-      document.querySelectorAll("[data-branch-name]").forEach(card => {
-        card.addEventListener("click", () => {
-          const bName = card.getAttribute("data-branch-name");
-          renderRankCardsList(`${sec.title} • ${bName}`, branches[bName], () => openSectionView(secKey));
-        });
+      document.getElementById("backToSectionsBtn").onclick = renderSectionsList;
+      viewArea.querySelectorAll(".rank-banner-card").forEach(cardEl => {
+        cardEl.onclick = () => openCardModal(filtered[Number(cardEl.dataset.idx)]);
       });
     }
 
-    function renderRankCardsList(heading, items, onBack) {
-      let html = `<button class="btn" id="backBranchBtn" style="margin-bottom:10px;">← رجوع</button>
-        <div class="card" style="text-align:center; border-color:var(--gold-light);">
-          <h3 style="color:var(--gold-light);">${heading}</h3>
-        </div>`;
-
-      if (!items || items.length === 0) {
-        html += `<div class="card" style="text-align:center; color:var(--text-muted);">لا توجد بطاقات رتب مضافة هنا بعد.</div>`;
-      } else {
-        items.forEach(item => {
-          html += `
-            <div class="rank-card-full" data-rank-id="${item.id}">
-              <div class="rank-card-banner">
-                ${item.avatar ? `<img src="${item.avatar}" alt="${item.title}" loading="lazy">` : fleurSVG("hero-fleur")}
-              </div>
-              <div class="rank-card-body" style="text-align:center;">
-                <div style="color:#e08aff; font-size:13px; font-weight:bold;">${item.rank || ""}</div>
-                <h3 style="color:var(--gold-light); font-size:20px;">${item.title || ""}</h3>
-                ${item.bio ? `<p style="color:var(--text-muted); font-size:14px;">${item.bio}</p>` : ""}
-              </div>
-            </div>
-          `;
-        });
-      }
-
-      viewArea.innerHTML = html;
-      document.getElementById("backBranchBtn").addEventListener("click", onBack);
-
-      document.querySelectorAll("[data-rank-id]").forEach(card => {
-        card.addEventListener("click", () => {
-          const id = card.getAttribute("data-rank-id");
-          const item = ranksData[id];
-          if (!item) return;
-          selectedRankId = id;
-          document.getElementById("rankModalTitle").textContent = item.title || "";
-          document.getElementById("rankModalRole").textContent = item.rank || "";
-          document.getElementById("rankModalSub").textContent = item.subBranch ? `التبعية: ${item.subBranch}` : "";
-          document.getElementById("rankModalBio").textContent = item.bio || "";
-
-          const mediaBox = document.getElementById("rankModalMedia");
-          mediaBox.innerHTML = renderDesignMediaHTML(item.video, item.avatar);
-
-          const delBtn = document.getElementById("deleteRankBtn");
-          if (canDelete) delBtn.classList.remove("hidden");
-          else delBtn.classList.add("hidden");
-
-          document.getElementById("rankDetailsModal").classList.remove("hidden");
-        });
-      });
+    async function loadRanks() {
+      viewArea.innerHTML = infinityLoaderHTML("جاري تحميل الرتب...");
+      const data = (await ghGet("rankCards", true)) || {};
+      allCards = Object.entries(data).map(([id, val]) => ({ id, ...val }));
+      renderSectionsList();
     }
 
-    document.getElementById("closeRankModalBtn").addEventListener("click", () => {
-      document.getElementById("rankModalMedia").innerHTML = "";
-      document.getElementById("rankDetailsModal").classList.add("hidden");
-    });
-
-    document.getElementById("deleteRankBtn").addEventListener("click", async () => {
-      if (!selectedRankId || !canDelete) return;
-      if (!confirm("هل أنت متأكد من حذف بطاقة الرتبة هذه نهائياً؟")) return;
-      delete ranksData[selectedRankId];
-      await ghSet("ranks", ranksData);
-      document.getElementById("rankModalMedia").innerHTML = "";
-      document.getElementById("rankDetailsModal").classList.add("hidden");
-      renderMainSections();
-    });
-
-    async function init() {
-      viewArea.innerHTML = infinityLoaderHTML();
-      ranksData = (await ghGet("ranks")) || {};
-      renderMainSections();
-    }
-
-    init();
+    loadRanks();
   </script>
 </body>
 </html>

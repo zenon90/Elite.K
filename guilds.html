@@ -5,172 +5,170 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>النقابات - ELITE EMPIRE</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="manifest" href="manifest.json">
 </head>
 <body>
   <main class="container">
-    <div class="card" style="text-align:center; border-color:var(--gold-light);">
-      <h2 style="color:var(--gold-light); display:flex; align-items:center; justify-content:center; gap:8px;">
-        <span id="guildsHeadIcon"></span> نقابات ELITE
-      </h2>
+    <div class="card" style="text-align:center;">
+      <h2 class="card-title" style="justify-content:center; font-size:21px;" id="guildsHeader">نقابات ELITE</h2>
     </div>
-
-    <div id="guildsViewArea" class="stack-list"></div>
+    <div id="guildsViewArea"></div>
   </main>
 
-  <!-- Rank Details & Video Modal -->
-  <div class="modal-backdrop hidden" id="guildRankModal">
-    <div class="modal-box">
-      <div id="guildRankMedia" style="margin-bottom:14px;"></div>
-      <h2 id="guildRankTitle" style="color:var(--gold-light); text-align:center;"></h2>
-      <p id="guildRankRole" style="color:#e08aff; text-align:center; font-weight:bold; margin:6px 0;"></p>
-      <p id="guildRankBio" style="color:var(--text-main); line-height:1.7; margin:12px 0; text-align:center;"></p>
-      <div style="display:flex; gap:10px; margin-top:14px;">
-        <button id="deleteGuildRankBtn" class="btn btn-danger hidden" style="flex:1;">حذف البطاقة</button>
-        <button id="closeGuildRankModalBtn" class="btn" style="flex:1;">إغلاق</button>
+  <div class="modal-backdrop hidden" id="guildCardModal">
+    <div class="modal-box" style="max-height:90vh; overflow-y:auto;">
+      <div id="gModalMedia" style="margin-bottom:14px;"></div>
+      <h3 class="card-title" id="gModalTitle" style="justify-content:center;"></h3>
+      <div id="gModalBadge" style="text-align:center; margin-bottom:8px;"></div>
+      <div id="gModalHolder" style="text-align:center; font-size:13px; color:var(--gold-main); margin-bottom:10px;"></div>
+      <p id="gModalBio" style="font-size:14px; color:var(--text-muted); line-height:1.7; text-align:center; margin-bottom:16px;"></p>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn-danger hidden" id="deleteGuildCardBtn" style="flex:1;">حذف البطاقة</button>
+        <button type="button" class="btn-secondary" id="closeGuildModal" style="flex:1;">إغلاق</button>
       </div>
     </div>
   </div>
 
   <script type="module">
-    import { initLayout, getCurrentUser, isDeveloperUser, RANK_HIERARCHY, neonIcon, fleurSVG, infinityLoaderHTML, renderDesignMediaHTML, ghGet, ghSet } from "./app.js";
+    import {
+      initLayout, ghGet, ghSet, getCurrentUser, isDeveloperUser,
+      neonIcon, infinityLoaderHTML, renderDesignMediaHTML, RANK_HIERARCHY
+    } from "./app.js";
 
     initLayout("guilds");
-    document.getElementById("guildsHeadIcon").innerHTML = neonIcon("shield", "neon-icon");
+    document.getElementById("guildsHeader").innerHTML = `${neonIcon("shield")} نقابات ELITE`;
 
+    const viewArea = document.getElementById("guildsViewArea");
+    const modal = document.getElementById("guildCardModal");
+    const delBtn = document.getElementById("deleteGuildCardBtn");
     const user = getCurrentUser();
     const canDelete = user && (isDeveloperUser(user) || user.isEmperor || user.isViceEmperor);
-    const viewArea = document.getElementById("guildsViewArea");
 
-    let guildsData = {};
-    let ranksData = {};
-    let selectedRankId = null;
+    let guildsList = [];
+    let allCards = [];
+    let selectedCard = null;
+    let activeGuild = null;
+
+    function openCardModal(card) {
+      selectedCard = card;
+      document.getElementById("gModalMedia").innerHTML = renderDesignMediaHTML(card.video, card.avatar);
+      document.getElementById("gModalTitle").textContent = card.title || card.rank || "";
+      document.getElementById("gModalBadge").innerHTML = `<span class="rank-badge">${card.rank || ""}</span>`;
+      document.getElementById("gModalHolder").textContent = card.holderName ? `حامل الرتبة: ${card.holderName}` : "";
+      document.getElementById("gModalBio").textContent = card.bio || "لا توجد نبذة مضافة.";
+      if (canDelete && card.id) delBtn.classList.remove("hidden");
+      else delBtn.classList.add("hidden");
+      modal.classList.remove("hidden");
+    }
+
+    document.getElementById("closeGuildModal").onclick = () => {
+      modal.classList.add("hidden");
+      document.getElementById("gModalMedia").innerHTML = "";
+    };
+
+    delBtn.onclick = async () => {
+      if (!selectedCard?.id) return;
+      if (!confirm("هل أنت متأكد من حذف هذه البطاقة نهائياً؟")) return;
+      const cardsObj = (await ghGet("rankCards", true)) || {};
+      delete cardsObj[selectedCard.id];
+      await ghSet("rankCards", cardsObj);
+      modal.classList.add("hidden");
+      document.getElementById("gModalMedia").innerHTML = "";
+      await loadGuilds();
+    };
 
     function renderGuildsList() {
-      const entries = Object.entries(guildsData);
-      if (entries.length === 0) {
-        viewArea.innerHTML = `<div class="card" style="text-align:center; color:var(--text-muted);">لا توجد نقابات مضافة حالياً.</div>`;
+      activeGuild = null;
+      if (!guildsList.length) {
+        viewArea.innerHTML = `<div class="card" style="text-align:center; color:var(--text-muted);">لا توجد نقابات مضافة حالياً. يمكن إضافتها من لوحة تحكم الإمبراطورية.</div>`;
         return;
       }
 
-      let html = "";
-      entries.forEach(([gid, g]) => {
-        html += `
-          <div class="section-card" style="cursor:pointer; position:relative;" data-open-guild="${gid}">
-            ${canDelete ? `<button class="btn btn-danger" data-del-guild="${gid}" style="position:absolute; top:12px; left:12px; padding:6px 10px; font-size:12px;">حذف</button>` : ""}
-            <div style="font-size:38px; margin-bottom:6px; filter:drop-shadow(0 0 10px #b026ff);">${g.emoji || "⚔️"}</div>
-            <h3>${g.name || ""}</h3>
-            ${g.desc ? `<p style="color:var(--text-muted); font-size:13px; margin-top:6px;">${g.desc}</p>` : ""}
+      viewArea.innerHTML = guildsList.map((g, idx) => {
+        const membersCount = allCards.filter(c => c.guildId === g.id || c.guildName === g.name).length;
+        return `<div class="card guild-item-card" data-idx="${idx}" style="cursor:pointer;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div class="card-title" style="margin:0;">${neonIcon("shield")} ${g.name}</div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="rank-badge">${membersCount} رتبة</span>
+              ${canDelete ? `<button type="button" class="btn-danger delete-guild-btn" data-gid="${g.id}" style="width:auto; padding:6px 10px; font-size:12px;">حذف</button>` : ""}
+            </div>
           </div>
-        `;
-      });
-      viewArea.innerHTML = html;
+          ${g.desc ? `<p style="font-size:13px; color:var(--text-muted); margin-top:8px;">${g.desc}</p>` : ""}
+        </div>`;
+      }).join("");
 
-      document.querySelectorAll("[data-del-guild]").forEach(btn => {
-        btn.addEventListener("click", async (e) => {
+      viewArea.querySelectorAll(".delete-guild-btn").forEach(btn => {
+        btn.onclick = async (e) => {
           e.stopPropagation();
-          const gid = btn.getAttribute("data-del-guild");
           if (!confirm("هل أنت متأكد من حذف هذه النقابة نهائياً؟")) return;
-          delete guildsData[gid];
-          await ghSet("guilds", guildsData);
-          renderGuildsList();
-        });
+          const gObj = (await ghGet("guilds", true)) || {};
+          delete gObj[btn.dataset.gid];
+          await ghSet("guilds", gObj);
+          await loadGuilds();
+        };
       });
 
-      document.querySelectorAll("[data-open-guild]").forEach(card => {
-        card.addEventListener("click", () => {
-          renderGuildDetails(card.getAttribute("data-open-guild"));
-        });
+      viewArea.querySelectorAll(".guild-item-card").forEach(el => {
+        el.onclick = () => renderSingleGuild(guildsList[Number(el.dataset.idx)]);
       });
     }
 
-    function renderGuildDetails(gid) {
-      const g = guildsData[gid];
-      if (!g) return renderGuildsList();
-
-      const guildRanks = Object.entries(ranksData)
-        .map(([id, r]) => ({ id, ...r }))
-        .filter(r => (r.guild || "").trim() === (g.name || "").trim())
+    function renderSingleGuild(guild) {
+      activeGuild = guild;
+      const cards = allCards
+        .filter(c => c.guildId === guild.id || c.guildName === guild.name)
         .sort((a, b) => {
           const ia = RANK_HIERARCHY.indexOf(a.rank);
           const ib = RANK_HIERARCHY.indexOf(b.rank);
-          return (ib === -1 ? -1 : ib) - (ia === -1 ? -1 : ia);
+          return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
         });
 
-      let html = `<button class="btn" id="backGuildsBtn" style="margin-bottom:10px;">← العودة للنقابات</button>
-        <div class="card" style="text-align:center; border-color:var(--gold-light);">
-          <div style="font-size:40px;">${g.emoji || "⚔️"}</div>
-          <h3 style="color:var(--gold-light); margin-top:6px;">${g.name}</h3>
-          ${g.desc ? `<p style="color:var(--text-muted); font-size:14px; margin-top:6px;">${g.desc}</p>` : ""}
+      let html = `<button type="button" class="btn-secondary" id="backGuildsBtn" style="margin-bottom:14px;">العودة إلى النقابات</button>
+        <div class="card" style="text-align:center;">
+          <h3 class="card-title" style="justify-content:center;">${neonIcon("shield")} ${guild.name}</h3>
+          ${guild.desc ? `<p style="font-size:13px; color:var(--text-muted);">${guild.desc}</p>` : ""}
         </div>`;
 
-      if (guildRanks.length === 0) {
-        html += `<div class="card" style="text-align:center; color:var(--text-muted);">لا توجد رتب مسجلة في هذه النقابة بعد.</div>`;
+      if (!cards.length) {
+        html += `<div class="card" style="text-align:center; color:var(--text-muted);">لا توجد رتب مسجلة داخل هذه النقابة حالياً.</div>`;
       } else {
-        guildRanks.forEach(item => {
-          html += `
-            <div class="rank-card-full" data-grank-id="${item.id}">
-              <div class="rank-card-banner">
-                ${item.avatar ? `<img src="${item.avatar}" alt="${item.title}" loading="lazy">` : fleurSVG("hero-fleur")}
+        html += cards.map((c, idx) => `
+          <div class="card guild-rank-card" data-idx="${idx}" style="padding:0; overflow:hidden; cursor:pointer;">
+            ${c.avatar ? `<img src="${c.avatar}" class="rank-card-banner" alt="${c.title || ""}" loading="lazy">` : `<div class="rank-card-banner" style="display:flex; align-items:center; justify-content:center;">${neonIcon("shield")}</div>`}
+            <div style="padding:14px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <strong style="color:var(--gold-main); font-size:16px;">${c.title || c.rank}</strong>
+                <span class="rank-badge">${c.rank || ""}</span>
               </div>
-              <div class="rank-card-body" style="text-align:center;">
-                <div style="color:#e08aff; font-size:13px; font-weight:bold;">${item.rank || ""}</div>
-                <h3 style="color:var(--gold-light); font-size:20px;">${item.title || ""}</h3>
-                ${item.bio ? `<p style="color:var(--text-muted); font-size:14px;">${item.bio}</p>` : ""}
-              </div>
+              ${c.holderName ? `<div style="font-size:13px; color:var(--purple-neon); margin-top:4px;">${c.holderName}</div>` : ""}
+              ${c.bio ? `<p style="font-size:13px; color:var(--text-muted); margin-top:6px;">${c.bio}</p>` : ""}
             </div>
-          `;
-        });
+          </div>
+        `).join("");
       }
 
       viewArea.innerHTML = html;
-      document.getElementById("backGuildsBtn").addEventListener("click", renderGuildsList);
-
-      document.querySelectorAll("[data-grank-id]").forEach(card => {
-        card.addEventListener("click", () => {
-          const id = card.getAttribute("data-grank-id");
-          const item = ranksData[id];
-          if (!item) return;
-          selectedRankId = id;
-          document.getElementById("guildRankTitle").textContent = item.title || "";
-          document.getElementById("guildRankRole").textContent = `${item.rank || ""} • ${g.name}`;
-          document.getElementById("guildRankBio").textContent = item.bio || "";
-
-          const mediaBox = document.getElementById("guildRankMedia");
-          mediaBox.innerHTML = renderDesignMediaHTML(item.video, item.avatar);
-
-          const delBtn = document.getElementById("deleteGuildRankBtn");
-          if (canDelete) delBtn.classList.remove("hidden");
-          else delBtn.classList.add("hidden");
-
-          document.getElementById("guildRankModal").classList.remove("hidden");
-        });
+      document.getElementById("backGuildsBtn").onclick = renderGuildsList;
+      viewArea.querySelectorAll(".guild-rank-card").forEach(el => {
+        el.onclick = () => openCardModal(cards[Number(el.dataset.idx)]);
       });
     }
 
-    document.getElementById("closeGuildRankModalBtn").addEventListener("click", () => {
-      document.getElementById("guildRankMedia").innerHTML = "";
-      document.getElementById("guildRankModal").classList.add("hidden");
-    });
-
-    document.getElementById("deleteGuildRankBtn").addEventListener("click", async () => {
-      if (!selectedRankId || !canDelete) return;
-      if (!confirm("هل أنت متأكد من حذف بطاقة الرتبة هذه نهائياً؟")) return;
-      delete ranksData[selectedRankId];
-      await ghSet("ranks", ranksData);
-      document.getElementById("guildRankMedia").innerHTML = "";
-      document.getElementById("guildRankModal").classList.add("hidden");
-      renderGuildsList();
-    });
-
-    async function init() {
-      viewArea.innerHTML = infinityLoaderHTML();
-      guildsData = (await ghGet("guilds")) || {};
-      ranksData = (await ghGet("ranks")) || {};
-      renderGuildsList();
+    async function loadGuilds() {
+      viewArea.innerHTML = infinityLoaderHTML("جاري تحميل النقابات...");
+      const [gData, cData] = await Promise.all([ghGet("guilds", true), ghGet("rankCards", true)]);
+      guildsList = Object.entries(gData || {}).map(([id, val]) => ({ id, ...val }));
+      allCards = Object.entries(cData || {}).map(([id, val]) => ({ id, ...val }));
+      if (activeGuild) {
+        const updated = guildsList.find(x => x.id === activeGuild.id);
+        if (updated) renderSingleGuild(updated);
+        else renderGuildsList();
+      } else {
+        renderGuildsList();
+      }
     }
 
-    init();
+    loadGuilds();
   </script>
 </body>
 </html>
