@@ -9,194 +9,197 @@
 </head>
 <body>
   <main class="container">
-    <div class="card" style="text-align:center; border-color:var(--gold-light);">
-      <h2 style="color:var(--gold-light); display:flex; align-items:center; justify-content:center; gap:8px;">
-        <span id="settingsHeadIcon"></span> الإعدادات
-      </h2>
+    <div class="elite-card" style="text-align:center;">
+      <div style="display:flex; justify-content:center; margin-bottom:10px;" data-neon-icon="settings"></div>
+      <h1 class="gold-title">إعدادات المملكة والحساب</h1>
+      <p style="color:var(--text-muted); font-size:0.9rem;">الخصوصية، سمات المحادثات الخاصة، ومعرض الوسائط</p>
     </div>
 
-    <!-- Chat Theme Customization -->
-    <div class="card">
-      <h3 style="color:var(--gold-light); margin-bottom:12px;">سمة المحادثات الخاصة</h3>
-      <label>خلفية المحادثة (من المعرض)</label>
-      <input type="file" id="globalChatBgFile" accept="image/*">
-
-      <label>لون فقاعة الرسائل الصادرة</label>
-      <input type="color" id="globalOutColor" value="#4a148c" style="height:44px;">
-
-      <label>لون فقاعة الرسائل الواردة</label>
-      <input type="color" id="globalInColor" value="#1e1633" style="height:44px;">
-
-      <label>تصميم فقاعات الدردشة (20 تصميماً)</label>
-      <select id="bubbleStyleSelect"></select>
-
-      <div id="bubblePreviewBox" style="padding:14px; border-radius:12px; background:#0d0718; border:1px solid rgba(212,175,55,0.3); margin-bottom:12px;">
-        <div id="previewOutBubble" style="padding:9px 14px; border-radius:16px; background:#4a148c; color:#fff; width:fit-content; margin-bottom:8px;">معاينة الرسالة الصادرة</div>
-        <div id="previewInBubble" style="padding:9px 14px; border-radius:16px; background:#1e1633; color:#fff; width:fit-content; margin-right:auto;">معاينة الرسالة الواردة</div>
+    <div class="elite-card">
+      <h3 class="gold-title" style="font-size:1.1rem; margin-bottom:12px;">إعدادات الخصوصية</h3>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <label style="display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.03); padding:12px; border-radius:14px; border:1px solid rgba(212,175,55,0.2);">
+          <span>إخفاء آخر ظهور وحالة الاتصال</span>
+          <input type="checkbox" id="hidePresence" style="width:20px; height:20px; accent-color:var(--gold);">
+        </label>
+        <label style="display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.03); padding:12px; border-radius:14px; border:1px solid rgba(212,175,55,0.2);">
+          <span>إخفاء صورة الحساب عن غير المسجلين</span>
+          <input type="checkbox" id="hideAvatar" style="width:20px; height:20px; accent-color:var(--gold);">
+        </label>
+        <button type="button" id="savePrivacyBtn" class="btn-gold">حفظ إعدادات الخصوصية</button>
       </div>
-
-      <button class="btn btn-gold" id="saveChatThemeBtn" style="width:100%;">حفظ سمة المحادثات</button>
     </div>
 
-    <!-- Privacy & Password -->
-    <div class="card">
-      <h3 style="color:var(--gold-light); margin-bottom:12px;">الخصوصية والأمان</h3>
-      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-bottom:10px;">
-        <input type="checkbox" id="hidePhoneCheck" style="width:auto; margin:0;">
-        <span>إخفاء رقم الهاتف في الملف الشخصي (يظهر للمطور والإمبراطور ونائبه فقط)</span>
-      </label>
-      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-bottom:14px;">
-        <input type="checkbox" id="hidePresenceCheck" style="width:auto; margin:0;">
-        <span>إخفاء آخر ظهور ومتصل الآن (يظهر للمطور والإمبراطور ونائبه فقط)</span>
-      </label>
-      <button class="btn btn-gold" id="savePrivacyBtn" style="width:100%; margin-bottom:16px;">حفظ إعدادات الخصوصية</button>
-
-      <hr style="border-color:rgba(212,175,55,0.2); margin:14px 0;">
-      <label>تغيير كلمة المرور</label>
-      <input type="password" id="newPasswordInput" placeholder="أدخل كلمة المرور الجديدة">
-      <button class="btn" id="changePassBtn" style="width:100%;">تحديث كلمة المرور</button>
+    <div class="elite-card">
+      <h3 class="gold-title" style="font-size:1.1rem; margin-bottom:8px;">سمة المحادثات الخاصة (20 تصميماً)</h3>
+      <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:12px;">اختر تصميم الفقاعات وخلفية الدردشة الافتراضية لحسابك</p>
+      <div id="themesGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:10px; margin-bottom:14px;"></div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <label style="font-size:0.9rem; color:var(--gold);">صورة خلفية الدردشة (من المعرض)</label>
+        <input type="file" id="chatBgFile" accept="image/*" class="elite-input">
+        <select id="themeApplyScope" class="elite-input">
+          <option value="self">تطبيق السمة في طرفي فقط</option>
+          <option value="both">تطبيق السمة في كلا الطرفين عند الدردشة</option>
+        </select>
+        <button type="button" id="saveChatThemeBtn" class="btn-purple">حفظ سمة المحادثات</button>
+      </div>
     </div>
 
-    <!-- Media Gallery -->
-    <div class="card">
-      <h3 style="color:var(--gold-light); margin-bottom:10px;">معرض وسائط المحادثات</h3>
-      <div id="allChatsMediaGrid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;"></div>
+    <div class="elite-card">
+      <h3 class="gold-title" style="font-size:1.1rem; margin-bottom:10px;">معرض الوسائط المحفوظة</h3>
+      <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:12px;">تُعرض هنا الوسائط التي قمت بحفظها (باستثناء وسائط المشاهدة مرة واحدة المحمية)</p>
+      <div id="savedMediaGallery" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); gap:10px;">
+        <div class="loading-cards-center">
+          <div class="loading-card"><span class="infinity-symbol">∞</span></div>
+          <div class="loading-card"><span class="infinity-symbol">∞</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="elite-card" style="border-color:rgba(255,70,70,0.4);">
+      <h3 style="color:#ff6b6b; font-size:1.1rem; margin-bottom:8px;">منطقة الخطر</h3>
+      <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:12px;">حذف حسابك وجميع بياناتك من المملكة بشكل نهائي لا يمكن التراجع عنه.</p>
+      <button type="button" id="deleteAccountBtn" class="btn-danger" style="width:100%;">حذف حسابي نهائياً</button>
     </div>
   </main>
 
   <script type="module">
-    import { initLayout, getCurrentUser, setCurrentUser, neonIcon, ghGet, ghSet, uploadMediaToGitHub } from "./app.js";
+    import {
+      initLayout, getCurrentUser, setCurrentUser, ghGet, ghSet,
+      uploadToGitHubStorage, compressImageFile, showToast, showConfirm, escapeHtml
+    } from './app.js';
 
-    initLayout("settings");
-    document.getElementById("settingsHeadIcon").innerHTML = neonIcon("settings", "neon-icon");
+    initLayout();
 
-    const me = getCurrentUser();
-    if (!me) window.location.href = "auth";
-
-    // Populate 20 Bubble Styles
-    const bubbleSelect = document.getElementById("bubbleStyleSelect");
-    const bubbleStyles = [
-      "1. كلاسيكي ملكي مستدير",
-      "2. حواف نيون ذهبية",
-      "3. توهج بنفسجي ساطع",
-      "4. فقاعة زجاجية شفافة",
-      "5. زاوية حادة عصرية",
-      "6. كبسولة دائرية ناعمة",
-      "7. إطار مزدوج إمبراطوري",
-      "8. تدرج الليل الملكي",
-      "9. فقاعة كريستالية",
-      "10. تصميم السيف الحاد",
-      "11. فقاعة النجم المتوهج",
-      "12. إطار الفضة والذهب",
-      "13. فقاعة الظل العميق",
-      "14. تصميم الورقة الملكية",
-      "15. فقاعة الألماس",
-      "16. إطار النيون المزدوج",
-      "17. فقاعة السحاب الناعمة",
-      "18. تصميم التاج الذهبي",
-      "19. فقاعة المجرة",
-      "20. التصميم الإمبراطوري الفاخر"
-    ];
-    bubbleSelect.innerHTML = bubbleStyles.map((s, idx) => `<option value="${idx + 1}">${s}</option>`).join("");
-
-    const savedTheme = JSON.parse(localStorage.getItem("elite_chat_theme") || "{}");
-    if (savedTheme.outColor) document.getElementById("globalOutColor").value = savedTheme.outColor;
-    if (savedTheme.inColor) document.getElementById("globalInColor").value = savedTheme.inColor;
-    if (savedTheme.styleId) bubbleSelect.value = savedTheme.styleId;
-
-    function updatePreview() {
-      const outC = document.getElementById("globalOutColor").value;
-      const inC = document.getElementById("globalInColor").value;
-      const st = Number(bubbleSelect.value || 1);
-      const radius = st % 2 === 0 ? "6px" : "20px";
-      const border = st % 3 === 0 ? "1.5px solid #ffd700" : "1px solid #b026ff";
-
-      const pOut = document.getElementById("previewOutBubble");
-      const pIn = document.getElementById("previewInBubble");
-      pOut.style.background = outC;
-      pOut.style.borderRadius = radius;
-      pOut.style.border = border;
-      pIn.style.background = inC;
-      pIn.style.borderRadius = radius;
-      pIn.style.border = border;
+    const user = getCurrentUser();
+    if (!user) {
+      window.location.href = 'auth';
     }
 
-    document.getElementById("globalOutColor").addEventListener("input", updatePreview);
-    document.getElementById("globalInColor").addEventListener("input", updatePreview);
-    bubbleSelect.addEventListener("change", updatePreview);
-    updatePreview();
-
-    document.getElementById("saveChatThemeBtn").addEventListener("click", async () => {
-      const file = document.getElementById("globalChatBgFile").files[0];
-      let bg = savedTheme.bg || "";
-      if (file) bg = await uploadMediaToGitHub(file, "themes");
-      const themeData = {
-        bg,
-        outColor: document.getElementById("globalOutColor").value,
-        inColor: document.getElementById("globalInColor").value,
-        styleId: bubbleSelect.value
-      };
-      localStorage.setItem("elite_chat_theme", JSON.stringify(themeData));
-      alert("تم حفظ سمة المحادثات بنجاح.");
+    const THEMES = Array.from({ length: 20 }, (_, i) => {
+      const idx = i + 1;
+      const presets = [
+        { name: 'الذهبي الإمبراطوري', me: '#3b2e0a', other: '#1a1625', border: '#d4af37' },
+        { name: 'الأرجواني الملكي', me: '#2e1065', other: '#14111d', border: '#a855f7' },
+        { name: 'الليل الكريستالي', me: '#0f172a', other: '#1e1b4b', border: '#38bdf8' },
+        { name: 'الزمرد الداكن', me: '#064e3b', other: '#111827', border: '#10b981' },
+        { name: 'الياقوت الملكي', me: '#4c0519', other: '#18181b', border: '#f43f5e' }
+      ];
+      const p = presets[i % presets.length];
+      return { id: idx, name: `${p.name} #${idx}`, me: p.me, other: p.other, border: p.border };
     });
 
-    // Privacy
-    document.getElementById("hidePhoneCheck").checked = Boolean(me.hidePhone);
-    document.getElementById("hidePresenceCheck").checked = Boolean(me.hidePresence);
+    let selectedThemeId = user?.chatTheme?.id || 1;
+    let uploadedBgUrl = user?.chatTheme?.bgUrl || '';
 
-    document.getElementById("savePrivacyBtn").addEventListener("click", async () => {
-      me.hidePhone = document.getElementById("hidePhoneCheck").checked;
-      me.hidePresence = document.getElementById("hidePresenceCheck").checked;
-      setCurrentUser(me);
-      const users = (await ghGet("users")) || {};
-      if (users[me.phone]) {
-        users[me.phone].hidePhone = me.hidePhone;
-        users[me.phone].hidePresence = me.hidePresence;
-        await ghSet("users", users);
-      }
-      alert("تم حفظ إعدادات الخصوصية.");
-    });
+    async function loadSettings() {
+      const users = (await ghGet('data/users.json')) || [];
+      const fresh = users.find(u => u.phone === user.phone) || user;
+      setCurrentUser(fresh);
 
-    document.getElementById("changePassBtn").addEventListener("click", async () => {
-      const np = document.getElementById("newPasswordInput").value.trim();
-      if (np.length < 4) return alert("يرجى إدخال كلمة مرور لا تقل عن 4 أحرف.");
-      me.password = np;
-      setCurrentUser(me);
-      const users = (await ghGet("users")) || {};
-      if (users[me.phone]) {
-        users[me.phone].password = np;
-        await ghSet("users", users);
-      }
-      document.getElementById("newPasswordInput").value = "";
-      alert("تم تحديث كلمة المرور بنجاح.");
-    });
+      document.getElementById('hidePresence').checked = !!fresh.privacy?.hidePresence;
+      document.getElementById('hideAvatar').checked = !!fresh.privacy?.hideAvatar;
+      if (fresh.chatTheme?.id) selectedThemeId = fresh.chatTheme.id;
+      if (fresh.chatTheme?.bgUrl) uploadedBgUrl = fresh.chatTheme.bgUrl;
+      if (fresh.chatTheme?.scope) document.getElementById('themeApplyScope').value = fresh.chatTheme.scope;
 
-    // Load Media from User's Chats (excluding viewOnce)
-    async function loadMediaGallery() {
-      const chats = (await ghGet("chats")) || {};
-      const grid = document.getElementById("allChatsMediaGrid");
-      const items = [];
-      Object.entries(chats).forEach(([roomKey, room]) => {
-        if (!roomKey.split("_").includes(String(me.phone))) return;
-        Object.values(room.messages || {}).forEach(m => {
-          if (m.mediaUrl && !m.viewOnce && !(m.hiddenFor || []).includes(me.phone)) {
-            items.push(m);
-          }
+      renderThemes();
+      renderSavedMedia(fresh.savedMedia || []);
+    }
+
+    function renderThemes() {
+      const grid = document.getElementById('themesGrid');
+      grid.innerHTML = THEMES.map(t => `
+        <div data-theme-id="${t.id}" style="cursor:pointer; padding:10px; border-radius:14px; background:${t.me}; border:2px solid ${selectedThemeId === t.id ? '#ffd700' : t.border}; text-align:center; transition:0.25s;">
+          <div style="font-size:0.8rem; font-weight:700; color:#fff;">${escapeHtml(t.name)}</div>
+          <div style="margin-top:6px; height:10px; border-radius:8px; background:${t.other}; border:1px solid ${t.border};"></div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('[data-theme-id]').forEach(el => {
+        el.addEventListener('click', () => {
+          selectedThemeId = Number(el.dataset.themeId);
+          renderThemes();
         });
       });
-
-      if (items.length === 0) {
-        grid.innerHTML = `<p style="grid-column:1/-1; color:var(--text-muted); font-size:13px;">لا توجد وسائط محفوظة في المحادثات.</p>`;
-        return;
-      }
-
-      grid.innerHTML = items.map(m => m.mediaType === "video"
-        ? `<video src="${m.mediaUrl}" controls style="width:100%; height:90px; object-fit:cover; border-radius:8px;"></video>`
-        : `<img src="${m.mediaUrl}" style="width:100%; height:90px; object-fit:cover; border-radius:8px;">`
-      ).join("");
     }
 
-    loadMediaGallery();
+    function renderSavedMedia(list) {
+      const box = document.getElementById('savedMediaGallery');
+      const filtered = (list || []).filter(m => !m.viewOnce);
+      if (!filtered.length) {
+        box.innerHTML = '<p style="grid-column:1/-1; text-align:center; color:var(--text-muted);">لا توجد وسائط محفوظة حالياً.</p>';
+        return;
+      }
+      box.innerHTML = filtered.map(m => `
+        <a href="${escapeHtml(m.url)}" target="_blank" style="display:block; border-radius:12px; overflow:hidden; border:1px solid rgba(212,175,55,0.3); aspect-ratio:1/1; background:#0b0912;">
+          <img src="${escapeHtml(m.url)}" alt="media" style="width:100%; height:100%; object-fit:cover;">
+        </a>
+      `).join('');
+    }
+
+    document.getElementById('savePrivacyBtn').addEventListener('click', async () => {
+      const users = (await ghGet('data/users.json')) || [];
+      const idx = users.findIndex(u => u.phone === user.phone);
+      if (idx === -1) return;
+      users[idx].privacy = {
+        hidePresence: document.getElementById('hidePresence').checked,
+        hideAvatar: document.getElementById('hideAvatar').checked
+      };
+      await ghSet('data/users.json', users, 'Update user privacy');
+      setCurrentUser(users[idx]);
+      showToast('تم حفظ إعدادات الخصوصية بنجاح');
+    });
+
+    document.getElementById('saveChatThemeBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('saveChatThemeBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري الحفظ...';
+      try {
+        const fileInput = document.getElementById('chatBgFile');
+        if (fileInput.files && fileInput.files[0]) {
+          const compressed = await compressImageFile(fileInput.files[0], 1080, 0.82);
+          uploadedBgUrl = await uploadToGitHubStorage(compressed, 'themes');
+        }
+        const chosen = THEMES.find(t => t.id === selectedThemeId) || THEMES[0];
+        const scope = document.getElementById('themeApplyScope').value;
+
+        const users = (await ghGet('data/users.json')) || [];
+        const idx = users.findIndex(u => u.phone === user.phone);
+        if (idx !== -1) {
+          users[idx].chatTheme = {
+            id: chosen.id,
+            name: chosen.name,
+            me: chosen.me,
+            other: chosen.other,
+            border: chosen.border,
+            bgUrl: uploadedBgUrl,
+            scope
+          };
+          await ghSet('data/users.json', users, 'Update chat theme');
+          setCurrentUser(users[idx]);
+          showToast('تم حفظ سمة المحادثات بنجاح');
+        }
+      } catch (e) {
+        showToast('تعذر حفظ السمة: ' + e.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'حفظ سمة المحادثات';
+      }
+    });
+
+    document.getElementById('deleteAccountBtn').addEventListener('click', async () => {
+      const ok = await showConfirm('هل أنت متأكد من حذف حسابك نهائياً من مملكة إيليت؟ لا يمكن التراجع عن هذا الإجراء.');
+      if (!ok) return;
+      const users = (await ghGet('data/users.json')) || [];
+      const updated = users.filter(u => u.phone !== user.phone);
+      await ghSet('data/users.json', updated, 'User deleted own account');
+      localStorage.removeItem('elite_current_user');
+      showToast('تم حذف حسابك نهائياً');
+      setTimeout(() => { window.location.href = 'auth'; }, 900);
+    });
+
+    loadSettings();
   </script>
 </body>
 </html>

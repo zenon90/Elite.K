@@ -9,376 +9,334 @@
 </head>
 <body>
   <main class="container">
-    <div class="card hero-card" style="padding:22px 16px;">
-      <div id="authEmblem"></div>
-      <h2 style="color:var(--gold-light); margin-top:6px;">بوابة إمبراطورية ELITE</h2>
-      <p style="color:var(--text-muted); font-size:13px; margin-top:4px;">تسجيل الدخول أو إنشاء حساب جديد</p>
+    <div class="elite-card" style="text-align:center;">
+      <div id="authFleur" style="display:flex; justify-content:center; margin-bottom:8px;"></div>
+      <h1 class="gold-title">بوابة مملكة ELITE</h1>
+      <p style="color:var(--text-muted); font-size:0.9rem;">تسجيل الدخول، إنشاء حساب جديد، أو استعادة كلمة المرور</p>
     </div>
 
-    <!-- Switch Tabs -->
-    <div style="display:flex; gap:8px; margin-bottom:14px;">
-      <button type="button" class="btn btn-gold" id="tabLoginBtn" style="flex:1;">تسجيل الدخول</button>
-      <button type="button" class="btn" id="tabRegisterBtn" style="flex:1;">إنشاء حساب</button>
-      <button type="button" class="btn" id="tabResetBtn" style="flex:1;">نسيت كلمة المرور</button>
-    </div>
-
-    <!-- 1. Login Form -->
-    <div class="card" id="loginSection">
-      <h3 style="color:var(--gold-light); margin-bottom:12px;">تسجيل الدخول</h3>
-      <label>اسم المستخدم أو رقم الهاتف</label>
-      <input type="text" id="loginIdentifier" placeholder="أدخل اسم المستخدم أو رقم الهاتف مع رمز الدولة">
-      <label>كلمة المرور</label>
-      <input type="password" id="loginPassword" placeholder="أدخل كلمة المرور">
-      <button type="button" class="btn btn-gold" id="doLoginBtn" style="width:100%;">دخول</button>
-    </div>
-
-    <!-- 2. Register Form -->
-    <div class="card hidden" id="registerSection">
-      <h3 style="color:var(--gold-light); margin-bottom:12px;">إنشاء حساب جديد</h3>
-      <label>الاسم (بدون إيموجي - بحد أقصى 35 حرفاً)</label>
-      <input type="text" id="regName" maxlength="35" placeholder="الاسم الظاهر في الإمبراطورية">
-
-      <label>اسم المستخدم (حروف إنجليزية وأرقام و _ فقط - بحد أقصى 15)</label>
-      <input type="text" id="regUsername" maxlength="15" placeholder="username">
-
-      <label>رقم الهاتف (مع رمز الدولة)</label>
-      <input type="tel" id="regPhone" placeholder="مثال: 201117092028">
-
-      <label>كلمة المرور</label>
-      <input type="password" id="regPassword" placeholder="اختر كلمة مرور قوية">
-
-      <label>طريقة التحقق</label>
-      <select id="regVerifyMethod">
-        <option value="whatsapp">واتساب (عبر البوت)</option>
-        <option value="telegram">تليجرام (عبر بوت المحادثة الآلية)</option>
-        <option value="sms">رسالة نصية قصيرة (SMS)</option>
-      </select>
-      <p id="regSmsQuotaHint" style="font-size:12px; color:#e08aff; margin-bottom:10px;"></p>
-
-      <button type="button" class="btn" id="sendRegCodeBtn" style="width:100%; margin-bottom:12px;">إرسال رمز التحقق</button>
-
-      <div id="regCodeWrap" class="hidden">
-        <label>أدخل رمز التحقق المكون من 6 أرقام</label>
-        <input type="text" id="regCodeInput" maxlength="6" placeholder="000000">
-        <button type="button" class="btn btn-gold" id="confirmRegBtn" style="width:100%;">تأكيد وإنشاء الحساب</button>
+    <div class="elite-card">
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:16px;">
+        <button type="button" class="btn-gold auth-tab" data-tab="login">تسجيل الدخول</button>
+        <button type="button" class="btn-purple auth-tab" data-tab="register">إنشاء حساب</button>
+        <button type="button" class="btn-purple auth-tab" data-tab="reset">نسيت كلمة المرور</button>
       </div>
-    </div>
 
-    <!-- 3. Reset Password Form -->
-    <div class="card hidden" id="resetSection">
-      <h3 style="color:var(--gold-light); margin-bottom:12px;">إعادة تعيين كلمة المرور</h3>
-      <label>رقم الهاتف المسجل (مع رمز الدولة)</label>
-      <input type="tel" id="resetPhone" placeholder="مثال: 201117092028">
+      <!-- تسجيل الدخول -->
+      <div id="tab-login" class="auth-section" style="display:flex; flex-direction:column; gap:12px;">
+        <input type="tel" id="loginPhone" class="elite-input" placeholder="رقم الهاتف مع رمز الدولة (مثال: 201117092028)">
+        <input type="password" id="loginPass" class="elite-input" placeholder="كلمة المرور">
+        <button type="button" id="doLoginBtn" class="btn-gold">دخول إلى المملكة</button>
+      </div>
 
-      <label>طريقة استلام رمز التحقق</label>
-      <select id="resetVerifyMethod">
-        <option value="whatsapp">واتساب (عبر البوت)</option>
-        <option value="telegram">تليجرام (عبر بوت المحادثة الآلية)</option>
-        <option value="sms">رسالة نصية قصيرة (SMS)</option>
-      </select>
-      <p id="resetSmsQuotaHint" style="font-size:12px; color:#e08aff; margin-bottom:10px;"></p>
+      <!-- إنشاء حساب -->
+      <div id="tab-register" class="auth-section hidden" style="display:none; flex-direction:column; gap:12px;">
+        <input type="text" id="regName" class="elite-input" maxlength="35" placeholder="الاسم في المملكة (حد أقصى 35 حرفاً بدون إيموجي)">
+        <input type="text" id="regUsername" class="elite-input" maxlength="15" placeholder="اسم المستخدم بالإنجليزية (a-z و _ فقط)">
+        <input type="tel" id="regPhone" class="elite-input" placeholder="رقم الهاتف مع رمز الدولة (مثال: 201000000000)">
+        <input type="password" id="regPass" class="elite-input" placeholder="كلمة المرور (6 أحرف على الأقل)">
 
-      <button type="button" class="btn" id="sendResetCodeBtn" style="width:100%; margin-bottom:12px;">إرسال رمز التحقق</button>
+        <label style="font-size:0.88rem; color:var(--gold);">طريقة استلام رمز التحقق:</label>
+        <select id="regVerifyMethod" class="elite-input">
+          <option value="whatsapp">واتساب (عبر بوت ELITE)</option>
+          <option value="telegram">تليجرام (عبر بوت ELITE)</option>
+          <option value="sms">رسالة نصية SMS (بحد أقصى 10 رسائل يومياً)</option>
+        </select>
 
-      <div id="resetCodeWrap" class="hidden">
-        <label>رمز التحقق</label>
-        <input type="text" id="resetCodeInput" maxlength="6" placeholder="000000">
-        <label>كلمة المرور الجديدة</label>
-        <input type="password" id="resetNewPass" placeholder="أدخل كلمة المرور الجديدة">
-        <button type="button" class="btn btn-gold" id="confirmResetBtn" style="width:100%;">حفظ كلمة المرور الجديدة</button>
+        <div id="tgLinkBox" class="hidden" style="display:none; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.4); padding:10px; border-radius:12px; font-size:0.85rem;">
+          افتح بوت تليجرام وأرسل رقم هاتفك هناك ليصلك الرمز فوراً:
+          <a href="https://t.me/ZenonEliteVerifyBot" target="_blank" style="color:var(--gold); font-weight:700; display:block; margin-top:4px;">فتح بوت التحقق على تليجرام ↗</a>
+        </div>
+
+        <div id="smsLimitNote" style="font-size:0.82rem; color:var(--text-muted);"></div>
+
+        <button type="button" id="sendRegOtpBtn" class="btn-purple">إرسال رمز التحقق</button>
+        <input type="text" id="regOtpInput" class="elite-input" placeholder="أدخل رمز التحقق المكون من 6 أرقام">
+        <button type="button" id="doRegisterBtn" class="btn-gold">تأكيد وإنشاء الحساب</button>
+      </div>
+
+      <!-- استعادة كلمة المرور -->
+      <div id="tab-reset" class="auth-section hidden" style="display:none; flex-direction:column; gap:12px;">
+        <input type="tel" id="resetPhone" class="elite-input" placeholder="رقم الهاتف المسجل مع رمز الدولة">
+        <select id="resetVerifyMethod" class="elite-input">
+          <option value="whatsapp">استلام الرمز عبر واتساب</option>
+          <option value="telegram">استلام الرمز عبر تليجرام</option>
+          <option value="sms">استلام الرمز عبر SMS (حد 10 يومياً)</option>
+        </select>
+        <button type="button" id="sendResetOtpBtn" class="btn-purple">إرسال رمز الاستعادة</button>
+        <input type="text" id="resetOtpInput" class="elite-input" placeholder="أدخل رمز التحقق">
+        <input type="password" id="resetNewPass" class="elite-input" placeholder="كلمة المرور الجديدة">
+        <button type="button" id="doResetBtn" class="btn-gold">تحديث كلمة المرور</button>
       </div>
     </div>
   </main>
 
   <script type="module">
-    import { initLayout, setCurrentUser, fleurSVG, ghGet, ghSet } from "./app.js";
+    import {
+      initLayout, CONFIG, ghGet, ghSet, setCurrentUser,
+      fleurSVG, showToast, generateId
+    } from './app.js';
 
-    initLayout("auth");
-    document.getElementById("authEmblem").innerHTML = fleurSVG("hero-fleur");
+    initLayout();
+    document.getElementById('authFleur').innerHTML = fleurSVG(48);
 
-    const TG_TOKEN = "9068631897:AAFRSKxOZZS29lquSD9ACfzqaG4ZXNklIcc";
-    const DEV_PHONE = "201117092028";
-    const DEV_PASS = "zenfar1357924682058";
-
-    let pendingRegCode = "";
-    let pendingResetCode = "";
-
-    // Tab Switching
-    const sections = {
-      login: document.getElementById("loginSection"),
-      register: document.getElementById("registerSection"),
-      reset: document.getElementById("resetSection")
-    };
-    const tabBtns = {
-      login: document.getElementById("tabLoginBtn"),
-      register: document.getElementById("tabRegisterBtn"),
-      reset: document.getElementById("tabResetBtn")
-    };
-
-    function switchTab(target) {
-      Object.keys(sections).forEach(k => {
-        sections[k].classList.toggle("hidden", k !== target);
-        tabBtns[k].classList.toggle("btn-gold", k === target);
+    const tabs = document.querySelectorAll('.auth-tab');
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.auth-section').forEach(sec => {
+          sec.style.display = 'none';
+          sec.classList.add('hidden');
+        });
+        const active = document.getElementById('tab-' + target);
+        active.style.display = 'flex';
+        active.classList.remove('hidden');
       });
-      updateSmsQuotaUI();
+    });
+
+    document.getElementById('regVerifyMethod').addEventListener('change', (e) => {
+      const tgBox = document.getElementById('tgLinkBox');
+      if (e.target.value === 'telegram') {
+        tgBox.style.display = 'block';
+        tgBox.classList.remove('hidden');
+      } else {
+        tgBox.style.display = 'none';
+        tgBox.classList.add('hidden');
+      }
+      updateSmsQuotaText();
+    });
+
+    function getSmsQuota() {
+      const raw = localStorage.getItem('elite_sms_quota');
+      const now = Date.now();
+      if (!raw) return { count: 0, resetAt: now + 86400000 };
+      const parsed = JSON.parse(raw);
+      if (now >= parsed.resetAt) return { count: 0, resetAt: now + 86400000 };
+      return parsed;
     }
 
-    tabBtns.login.addEventListener("click", () => switchTab("login"));
-    tabBtns.register.addEventListener("click", () => switchTab("register"));
-    tabBtns.reset.addEventListener("click", () => switchTab("reset"));
-
-    // Daily SMS Limit (10/day) with exact remaining hours & minutes
-    function getSmsQuotaStatus() {
-      const today = new Date().toISOString().slice(0, 10);
-      const raw = JSON.parse(localStorage.getItem("elite_sms_quota") || "{}");
-      const count = raw.date === today ? Number(raw.count || 0) : 0;
-
-      const now = new Date();
-      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
-      const diffMs = tomorrow - now;
+    function updateSmsQuotaText() {
+      const q = getSmsQuota();
+      const rem = Math.max(0, 10 - q.count);
+      const diffMs = Math.max(0, q.resetAt - Date.now());
       const hrs = Math.floor(diffMs / 3600000);
       const mins = Math.floor((diffMs % 3600000) / 60000);
-      return { today, count, remaining: Math.max(0, 10 - count), hrs, mins };
+      document.getElementById('smsLimitNote').textContent =
+        `المتبقي من رسائل SMS اليومية: ${rem}/10 (يتجدد خلال ${hrs} ساعة و ${mins} دقيقة)`;
+    }
+    updateSmsQuotaText();
+
+    function normalizePhone(p) {
+      return String(p || '').replace(/[^0-9]/g, '');
     }
 
-    function incrementSmsQuota() {
-      const st = getSmsQuotaStatus();
-      localStorage.setItem("elite_sms_quota", JSON.stringify({ date: st.today, count: st.count + 1 }));
-      updateSmsQuotaUI();
+    function hasEmoji(str) {
+      return /[\p{Extended_Pictographic}]/u.test(str);
     }
 
-    function updateSmsQuotaUI() {
-      const st = getSmsQuotaStatus();
-      const msg = st.remaining > 0
-        ? `المتبقي من الرسائل النصية اليوم: ${st.remaining} من 10`
-        : `الرسائل النصية غير متوفرة حالياً، ستتوفر بعد ${st.hrs} ساعة و ${st.mins} دقيقة`;
-      document.getElementById("regSmsQuotaHint").textContent = msg;
-      document.getElementById("resetSmsQuotaHint").textContent = msg;
-    }
-    updateSmsQuotaUI();
+    let pendingOtp = '';
+    let pendingPhone = '';
 
-    async function dispatchVerificationCode(phone, method) {
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-
-      if (method === "sms") {
-        const st = getSmsQuotaStatus();
-        if (st.remaining <= 0) {
-          alert(`هذه الطريقة غير متوفرة حالياً، وستتوفر بعد ${st.hrs} ساعة و ${st.mins} دقيقة.`);
-          return null;
-        }
-        incrementSmsQuota();
-        const queue = (await ghGet("verificationQueue")) || [];
-        queue.push({ phone, code, method: "sms", timestamp: Date.now() });
-        await ghSet("verificationQueue", queue);
-        alert(`تم إرسال رمز التحقق برسالة نصية إلى الرقم ${phone}.`);
-        return code;
-      }
-
-      if (method === "telegram") {
-        const tgLinks = (await ghGet("telegramLinks")) || {};
-        const chatId = tgLinks[phone];
-        if (!chatId) {
-          // Check latest updates from Telegram bot in case user just sent their phone
-          try {
-            const upRes = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/getUpdates`);
-            if (upRes.ok) {
-              const upData = await upRes.json();
-              for (const upd of (upData.result || [])) {
-                const txt = (upd.message?.text || "").replace(/[^0-9]/g, "");
-                const cid = upd.message?.chat?.id;
-                if (txt && cid) tgLinks[txt] = cid;
-              }
-              await ghSet("telegramLinks", tgLinks);
-            }
-          } catch {}
-        }
-
-        const resolvedChatId = tgLinks[phone];
-        if (!resolvedChatId) {
-          alert("يرجى مراسلة بوت تليجرام الخاص بالإمبراطورية وإرسال رقم هاتفك أولاً ليتم ربط حسابك وإرسال الرمز.");
-          return null;
-        }
-
-        await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: resolvedChatId,
-            text: `⚜️ رمز التحقق الخاص بك في ELITE EMPIRE هو:
-
-${code}`
-          })
-        });
-        alert("تم إرسال رمز التحقق إلى حسابك في تليجرام.");
-        return code;
-      }
-
-      // WhatsApp Bot Queue
-      const queue = (await ghGet("verificationQueue")) || [];
-      queue.push({ phone, code, method: "whatsapp", timestamp: Date.now() });
-      await ghSet("verificationQueue", queue);
-      alert("تم إرسال رمز التحقق إلى واتساب الخاص بك عبر بوت الإمبراطورية.");
-      return code;
-    }
-
-    // 1. Login Handler
-    document.getElementById("doLoginBtn").addEventListener("click", async () => {
-      const idInput = document.getElementById("loginIdentifier").value.trim();
-      const passInput = document.getElementById("loginPassword").value.trim();
-      if (!idInput || !passInput) return alert("يرجى إدخال اسم المستخدم أو رقم الهاتف وكلمة المرور.");
-
-      const cleanPhone = idInput.replace(/[^0-9]/g, "");
-      const cleanUser = idInput.toLowerCase();
-
-      // Official Developer Account Check
-      if ((cleanPhone === DEV_PHONE || cleanUser === "zenon90" || cleanUser === "developer") && passInput === DEV_PASS) {
-        const users = (await ghGet("users")) || {};
-        const devProfile = users[DEV_PHONE] || {
-          phone: DEV_PHONE,
-          name: "المطور ELITE",
-          username: "zenon90",
-          password: DEV_PASS,
-          role: "developer",
-          bio: "مطور نظام ELITE EMPIRE",
-          createdAt: Date.now()
-        };
-        devProfile.role = "developer";
-        users[DEV_PHONE] = devProfile;
-        await ghSet("users", users);
-        setCurrentUser(devProfile);
-        window.location.href = "index.html";
+    async function dispatchOtp(phone, method) {
+      const clean = normalizePhone(phone);
+      if (clean.length < 8) {
+        showToast('يرجى إدخال رقم هاتف صحيح مع رمز الدولة', 'error');
         return;
       }
 
-      const btn = document.getElementById("doLoginBtn");
-      btn.disabled = true;
-      btn.textContent = "جاري التحقق...";
-
-      try {
-        const users = (await ghGet("users")) || {};
-        const bans = (await ghGet("lifeBans")) || {};
-        const matched = Object.values(users).find(u =>
-          u && (String(u.phone) === cleanPhone || (u.username || "").toLowerCase() === cleanUser)
-        );
-
-        if (!matched) {
-          alert("الحساب غير موجود. تأكد من البيانات أو أنشئ حساباً جديداً.");
+      if (method === 'sms') {
+        const q = getSmsQuota();
+        if (q.count >= 10) {
+          const diffMs = Math.max(0, q.resetAt - Date.now());
+          const hrs = Math.floor(diffMs / 3600000);
+          const mins = Math.floor((diffMs % 3600000) / 60000);
+          showToast(`تم الوصول للحد اليومي لرسائل SMS (10 رسائل). حاول بعد ${hrs} ساعة و ${mins} دقيقة.`, 'error');
           return;
         }
-        if (bans[matched.phone]) {
-          alert("هذا الحساب محظور نهائياً من الإمبراطورية.");
-          return;
-        }
-        if (String(matched.password) !== passInput) {
-          alert("كلمة المرور غير صحيحة.");
-          return;
-        }
-
-        // Sync rank title/role if assigned in ranks or leadership
-        const ranks = (await ghGet("ranks")) || {};
-        const assignedRank = Object.values(ranks).find(r => String(r.phone) === String(matched.phone));
-        if (assignedRank) matched.rank = assignedRank.rank;
-
-        const leadership = (await ghGet("leadership")) || {};
-        if (leadership.emperor && String(leadership.emperor.phone) === String(matched.phone)) matched.isEmperor = true;
-        if (leadership.viceEmperor && String(leadership.viceEmperor.phone) === String(matched.phone)) matched.isViceEmperor = true;
-
-        matched.lastSeen = Date.now();
-        users[matched.phone] = matched;
-        await ghSet("users", users);
-
-        setCurrentUser(matched);
-        window.location.href = "index.html";
-      } catch (e) {
-        alert("حدث خطأ أثناء تسجيل الدخول: " + e.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "دخول";
+        q.count += 1;
+        localStorage.setItem('elite_sms_quota', JSON.stringify(q));
+        updateSmsQuotaText();
       }
+
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      pendingOtp = code;
+      pendingPhone = clean;
+
+      const queue = (await ghGet('data/otp_queue.json')) || [];
+      queue.push({
+        id: generateId('otp'),
+        phone: clean,
+        code,
+        method,
+        createdAt: Date.now(),
+        sent: false
+      });
+      await ghSet('data/otp_queue.json', queue, 'Queue OTP verification');
+
+      if (method === 'telegram') {
+        const tgLinks = (await ghGet('data/tg_links.json')) || {};
+        const chatId = tgLinks[clean];
+        if (chatId) {
+          await fetch(`https://api.telegram.org/bot${CONFIG.telegramBotToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: `⚜️ رمز التحقق الخاص بك في مملكة ELITE هو: ${code}`
+            })
+          });
+          showToast('تم إرسال رمز التحقق إلى حسابك في تليجرام فوراً');
+        } else {
+          showToast('افتح بوت تليجرام وأرسل رقم هاتفك أولاً ليصلك الرمز تلقائياً');
+        }
+      } else if (method === 'whatsapp') {
+        showToast('تم إرسال طلب الرمز إلى بوت واتساب ELITE، سيصلك خلال لحظات');
+      } else {
+        showToast(`تم إرسال رمز التحقق SMS إلى الرقم +${clean}`);
+      }
+    }
+
+    document.getElementById('sendRegOtpBtn').addEventListener('click', () => {
+      dispatchOtp(document.getElementById('regPhone').value, document.getElementById('regVerifyMethod').value);
     });
 
-    // 2. Register Handlers
-    document.getElementById("sendRegCodeBtn").addEventListener("click", async () => {
-      const name = document.getElementById("regName").value.trim();
-      const username = document.getElementById("regUsername").value.trim().toLowerCase();
-      const phone = document.getElementById("regPhone").value.replace(/[^0-9]/g, "");
-      const password = document.getElementById("regPassword").value.trim();
-      const method = document.getElementById("regVerifyMethod").value;
-
-      if (!name || !username || !phone || !password) return alert("يرجى ملء جميع الحقول أولاً.");
-      if (!/^[a-z0-9_]{3,15}$/.test(username)) return alert("اسم المستخدم يجب أن يحتوي على حروف إنجليزية وأرقام و _ فقط (3 إلى 15 حرفاً).");
-
-      const users = (await ghGet("users")) || {};
-      if (users[phone]) return alert("رقم الهاتف مسجل بالفعل.");
-      if (Object.values(users).some(u => (u.username || "").toLowerCase() === username)) {
-        return alert("اسم المستخدم مستخدم بالفعل، اختر اسماً آخر.");
-      }
-
-      const code = await dispatchVerificationCode(phone, method);
-      if (code) {
-        pendingRegCode = code;
-        document.getElementById("regCodeWrap").classList.remove("hidden");
-      }
+    document.getElementById('sendResetOtpBtn').addEventListener('click', () => {
+      dispatchOtp(document.getElementById('resetPhone').value, document.getElementById('resetVerifyMethod').value);
     });
 
-    document.getElementById("confirmRegBtn").addEventListener("click", async () => {
-      const entered = document.getElementById("regCodeInput").value.trim();
-      if (!pendingRegCode || entered !== pendingRegCode) return alert("رمز التحقق غير صحيح.");
+    document.getElementById('doLoginBtn').addEventListener('click', async () => {
+      const phone = normalizePhone(document.getElementById('loginPhone').value);
+      const pass = document.getElementById('loginPass').value;
 
-      const name = document.getElementById("regName").value.trim();
-      const username = document.getElementById("regUsername").value.trim().toLowerCase();
-      const phone = document.getElementById("regPhone").value.replace(/[^0-9]/g, "");
-      const password = document.getElementById("regPassword").value.trim();
+      if (!phone || !pass) {
+        showToast('أدخل رقم الهاتف وكلمة المرور', 'error');
+        return;
+      }
 
-      const users = (await ghGet("users")) || {};
+      if (phone === CONFIG.developerPhone && pass === CONFIG.developerPass) {
+        const devUser = {
+          id: 'dev_zenon',
+          name: 'Zenon Developer',
+          username: 'zenon_dev',
+          phone: CONFIG.developerPhone,
+          role: 'المطور',
+          rank: 'المطور',
+          avatar: '',
+          bio: 'مطور ومؤسس نظام مملكة ELITE',
+          lastSeen: Date.now(),
+          online: true
+        };
+        setCurrentUser(devUser);
+        showToast('مرحباً بك أيها المطور في مملكة ELITE');
+        setTimeout(() => { window.location.href = 'index.html'; }, 600);
+        return;
+      }
+
+      const users = (await ghGet('data/users.json')) || [];
+      const found = users.find(u => normalizePhone(u.phone) === phone && u.password === pass);
+      if (!found) {
+        showToast('رقم الهاتف أو كلمة المرور غير صحيحة', 'error');
+        return;
+      }
+      if (found.banned) {
+        showToast('هذا الحساب محظور من دخول المملكة', 'error');
+        return;
+      }
+
+      found.online = true;
+      found.lastSeen = Date.now();
+      await ghSet('data/users.json', users, 'User login presence');
+      setCurrentUser(found);
+      showToast('تم تسجيل الدخول بنجاح');
+      setTimeout(() => { window.location.href = 'index.html'; }, 600);
+    });
+
+    document.getElementById('doRegisterBtn').addEventListener('click', async () => {
+      const name = document.getElementById('regName').value.trim();
+      const username = document.getElementById('regUsername').value.trim();
+      const phone = normalizePhone(document.getElementById('regPhone').value);
+      const pass = document.getElementById('regPass').value;
+      const otp = document.getElementById('regOtpInput').value.trim();
+
+      if (!name || name.length > 35 || hasEmoji(name)) {
+        showToast('الاسم يجب أن يكون بين 1 و 35 حرفاً وبدون إيموجي', 'error');
+        return;
+      }
+      if (!/^[a-zA-Z_]{3,15}$/.test(username)) {
+        showToast('اسم المستخدم يجب أن يكون بالإنجليزية و _ فقط (3 إلى 15 حرفاً)', 'error');
+        return;
+      }
+      if (phone.length < 8) {
+        showToast('رقم الهاتف غير صحيح', 'error');
+        return;
+      }
+      if (pass.length < 6) {
+        showToast('كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error');
+        return;
+      }
+      if (!pendingOtp || otp !== pendingOtp || phone !== pendingPhone) {
+        showToast('رمز التحقق غير صحيح أو لم يتم إرساله لهذا الرقم', 'error');
+        return;
+      }
+
+      const users = (await ghGet('data/users.json')) || [];
+      if (users.some(u => normalizePhone(u.phone) === phone)) {
+        showToast('رقم الهاتف مسجل مسبقاً', 'error');
+        return;
+      }
+      if (users.some(u => (u.username || '').toLowerCase() === username.toLowerCase())) {
+        showToast('اسم المستخدم مستخدم بالفعل، اختر اسماً آخر', 'error');
+        return;
+      }
+
       const newUser = {
+        id: generateId('usr'),
         name,
         username,
         phone,
-        password,
-        bio: "عضو في إمبراطورية ELITE",
+        password: pass,
+        role: 'عضو',
+        rank: 'عضو',
+        avatar: '',
+        bio: '',
+        balance: 0,
+        online: true,
         lastSeen: Date.now(),
         createdAt: Date.now()
       };
-      users[phone] = newUser;
-      await ghSet("users", users);
 
+      users.push(newUser);
+      await ghSet('data/users.json', users, 'Register new member');
       setCurrentUser(newUser);
-      alert("تم إنشاء الحساب وتسجيل الدخول بنجاح!");
-      window.location.href = "index.html";
+      showToast('تم إنشاء الحساب بنجاح! مرحباً بك في ELITE');
+      setTimeout(() => { window.location.href = 'index.html'; }, 700);
     });
 
-    // 3. Reset Password Handlers
-    document.getElementById("sendResetCodeBtn").addEventListener("click", async () => {
-      const phone = document.getElementById("resetPhone").value.replace(/[^0-9]/g, "");
-      const method = document.getElementById("resetVerifyMethod").value;
-      if (!phone) return alert("يرجى إدخال رقم الهاتف.");
+    document.getElementById('doResetBtn').addEventListener('click', async () => {
+      const phone = normalizePhone(document.getElementById('resetPhone').value);
+      const otp = document.getElementById('resetOtpInput').value.trim();
+      const newPass = document.getElementById('resetNewPass').value;
 
-      const users = (await ghGet("users")) || {};
-      if (!users[phone]) return alert("لا يوجد حساب مسجل بهذا الرقم.");
-
-      const code = await dispatchVerificationCode(phone, method);
-      if (code) {
-        pendingResetCode = code;
-        document.getElementById("resetCodeWrap").classList.remove("hidden");
+      if (!pendingOtp || otp !== pendingOtp || phone !== pendingPhone) {
+        showToast('رمز التحقق غير صحيح', 'error');
+        return;
       }
-    });
+      if (newPass.length < 6) {
+        showToast('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل', 'error');
+        return;
+      }
 
-    document.getElementById("confirmResetBtn").addEventListener("click", async () => {
-      const entered = document.getElementById("resetCodeInput").value.trim();
-      const newPass = document.getElementById("resetNewPass").value.trim();
-      const phone = document.getElementById("resetPhone").value.replace(/[^0-9]/g, "");
+      const users = (await ghGet('data/users.json')) || [];
+      const idx = users.findIndex(u => normalizePhone(u.phone) === phone);
+      if (idx === -1) {
+        showToast('لم يتم العثور على حساب مرتبط بهذا الرقم', 'error');
+        return;
+      }
 
-      if (!pendingResetCode || entered !== pendingResetCode) return alert("رمز التحقق غير صحيح.");
-      if (!newPass) return alert("يرجى إدخال كلمة المرور الجديدة.");
-
-      const users = (await ghGet("users")) || {};
-      if (!users[phone]) return alert("الحساب غير موجود.");
-
-      users[phone].password = newPass;
-      await ghSet("users", users);
-      alert("تم تغيير كلمة المرور بنجاح! يمكنك تسجيل الدخول الآن.");
-      switchTab("login");
+      users[idx].password = newPass;
+      await ghSet('data/users.json', users, 'Password reset');
+      showToast('تم تحديث كلمة المرور بنجاح، يمكنك تسجيل الدخول الآن');
+      document.querySelector('[data-tab="login"]').click();
     });
   </script>
 </body>
