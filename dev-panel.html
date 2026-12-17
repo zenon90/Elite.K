@@ -22,10 +22,10 @@
       <p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">المستودع المرتبط: <strong style="color:#e08aff;">zenon90/elite.storage</strong></p>
       <label>مفتاح الوصول الشخصي (GitHub Token)</label>
       <input type="password" id="ghTokenInput" placeholder="github_pat_...">
-      <button class="btn btn-gold" id="saveGhTokenBtn" style="width:100%;">حفظ وتفعيل المفتاح</button>
+      <button type="button" class="btn btn-gold" id="saveGhTokenBtn" style="width:100%;">حفظ وتفعيل المفتاح</button>
     </div>
 
-    <!-- 2. Assign Emperor / Vice Emperor (Rank Card Style) -->
+    <!-- 2. Assign Emperor / Vice Emperor (Rank Card Style + File or YouTube Shorts) -->
     <div class="card">
       <h3 style="color:var(--gold-light); margin-bottom:12px;">2. تعيين الإمبراطور ونائب الإمبراطور</h3>
       <label>المنصب القيادي</label>
@@ -37,8 +37,9 @@
       <label>صورة النصف العلوي للبطاقة (تظهر في أعلى البطاقة)</label>
       <input type="file" id="leaderThumbFile" accept="image/*">
 
-      <label>التصميم (فيديو قصير يظهر عند الضغط على البطاقة)</label>
+      <label>التصميم (اختر فيديو من الهاتف أو ضع رابط YouTube Shorts)</label>
       <input type="file" id="leaderVideoFile" accept="video/*">
+      <input type="url" id="leaderVideoUrlInput" placeholder="أو الصق رابط YouTube Shorts هنا (مثال: https://youtube.com/shorts/...)">
 
       <label>اللقب</label>
       <input type="text" id="leaderTitleInput" placeholder="مثال: إمبراطور ELITE">
@@ -55,7 +56,7 @@
       <label>النبذة</label>
       <textarea id="leaderBioInput" rows="3" placeholder="نبذة عن القائد..."></textarea>
 
-      <button class="btn btn-gold" id="saveLeaderBtn" style="width:100%;">حفظ وتعيين القائد</button>
+      <button type="button" class="btn btn-gold" id="saveLeaderBtn" style="width:100%;">حفظ وتعيين القائد</button>
     </div>
 
     <!-- 3. Add Registered Account Manually -->
@@ -69,7 +70,7 @@
       <input type="tel" id="newAccPhone" placeholder="201xxxxxxxxx">
       <label>كلمة المرور</label>
       <input type="password" id="newAccPass" placeholder="كلمة المرور">
-      <button class="btn" id="addAccBtn" style="width:100%;">إضافة الحساب</button>
+      <button type="button" class="btn" id="addAccBtn" style="width:100%;">إضافة الحساب</button>
     </div>
 
     <!-- 4. APK Management -->
@@ -77,8 +78,8 @@
       <h3 style="color:var(--gold-light); margin-bottom:12px;">4. إدارة ملف التطبيق (APK)</h3>
       <input type="file" id="apkFileInput" accept=".apk,application/vnd.android.package-archive">
       <div style="display:flex; gap:10px;">
-        <button class="btn btn-gold" id="uploadApkBtn" style="flex:1;">رفع ملف التطبيق</button>
-        <button class="btn btn-danger" id="deleteApkBtn" style="flex:1;">حذف ملف التطبيق</button>
+        <button type="button" class="btn btn-gold" id="uploadApkBtn" style="flex:1;">رفع ملف التطبيق</button>
+        <button type="button" class="btn btn-danger" id="deleteApkBtn" style="flex:1;">حذف ملف التطبيق</button>
       </div>
     </div>
 
@@ -86,7 +87,7 @@
     <div class="card" style="border-color:#ff4d6d;">
       <h3 style="color:#ff6b6b; margin-bottom:8px;">5. تفريغ وحذف مساحة التخزين</h3>
       <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">سيقوم هذا الزر بحذف جميع الملفات والوسائط والبيانات المخزنة في مستودع التخزين السحابي والذاكرة المحلية لتفريغ المساحة بالكامل.</p>
-      <button class="btn btn-danger" id="clearAllSpaceBtn" style="width:100%;">حذف المساحة وتفريغ التخزين بالكامل</button>
+      <button type="button" class="btn btn-danger" id="clearAllSpaceBtn" style="width:100%;">حذف المساحة وتفريغ التخزين بالكامل</button>
     </div>
   </main>
 
@@ -121,6 +122,7 @@
       const bio = document.getElementById("leaderBioInput").value.trim();
       const thumbFile = document.getElementById("leaderThumbFile").files[0];
       const videoFile = document.getElementById("leaderVideoFile").files[0];
+      const videoLink = document.getElementById("leaderVideoUrlInput").value.trim();
 
       if (!title || !phone) return alert("يرجى إدخال اللقب ورقم الهاتف على الأقل.");
 
@@ -132,7 +134,7 @@
         const leadership = (await ghGet("leadership")) || {};
         const prev = leadership[roleKey] || {};
         let avatarUrl = prev.avatar || "";
-        let videoUrl = prev.video || "";
+        let videoUrl = videoLink || prev.video || "";
 
         if (thumbFile) avatarUrl = await uploadMediaToGitHub(thumbFile, "leadership");
         if (videoFile) videoUrl = await uploadMediaToGitHub(videoFile, "leadership");
@@ -150,7 +152,6 @@
         };
         await ghSet("leadership", leadership);
 
-        // Create/Update account credentials without overwriting rank banner link
         const users = (await ghGet("users")) || {};
         const existingUser = users[phone] || {};
         users[phone] = {

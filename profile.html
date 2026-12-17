@@ -5,14 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>الملف الشخصي - ELITE EMPIRE</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
 </head>
 <body>
-  <main class="container">
-    <div id="profileContainer"></div>
-  </main>
+  <main class="container" id="profileContainer"></main>
 
   <!-- Edit Profile Modal -->
-  <div class="modal-backdrop" id="editProfileModal">
+  <div class="modal-backdrop hidden" id="editProfileModal">
     <div class="modal-box">
       <h3 style="color:var(--gold-light); margin-bottom:12px;">تعديل الملف الشخصي</h3>
       <label>صورة الغلاف (اختر من المعرض)</label>
@@ -20,188 +19,181 @@
       <label>صورة الملف الشخصي (اختر من المعرض)</label>
       <input type="file" id="editAvatarFile" accept="image/*">
       <label>الاسم</label>
-      <input type="text" id="editNameInput" maxlength="40">
+      <input type="text" id="editNameInput" maxlength="35">
       <label>اسم المستخدم (إنجليزي وأرقام و _ فقط)</label>
       <input type="text" id="editUsernameInput" maxlength="20">
       <label>الوصف (النبذة)</label>
-      <textarea id="editBioInput" rows="3"></textarea>
+      <textarea id="editBioInput" rows="3" maxlength="120"></textarea>
       <label>كلمة المرور الجديدة (اختياري)</label>
       <input type="password" id="editPassInput" placeholder="اتركه فارغاً للإبقاء على الحالية">
-      <div style="display:flex; gap:10px;">
-        <button id="saveProfileChangesBtn" class="btn btn-gold" style="flex:1;">حفظ التعديلات</button>
-        <button id="closeEditProfileModal" class="btn">إلغاء</button>
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <button class="btn btn-gold" id="saveProfileBtn" style="flex:1;">حفظ التعديلات</button>
+        <button class="btn" id="cancelEditProfileBtn" style="flex:1;">إلغاء</button>
       </div>
     </div>
   </div>
 
-  <!-- Golden QR Share Modal -->
-  <div class="modal-backdrop" id="qrShareModal">
+  <!-- Golden QR Modal -->
+  <div class="modal-backdrop hidden" id="qrModal">
     <div class="modal-box" style="text-align:center;">
-      <h3 style="color:var(--gold-light); margin-bottom:12px;">مشاركة الملف الشخصي</h3>
-      <div style="position:relative; display:inline-block; padding:12px; background:#090512; border:2px solid var(--gold-light); border-radius:16px; box-shadow:var(--neon-glow);">
-        <img id="qrCodeImg" src="" alt="QR Code" style="width:220px; height:220px; display:block; border-radius:8px;">
-        <div id="qrCenterFleur" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:#090512; padding:6px; border-radius:50%; border:1.5px solid var(--gold-light);"></div>
+      <h3 style="color:var(--gold-light); margin-bottom:14px;">مشاركة الملف الشخصي</h3>
+      <div style="position:relative; width:230px; height:230px; margin:0 auto 14px; border:2px solid var(--gold-light); border-radius:16px; padding:10px; background:#090512; box-shadow:var(--neon-glow); display:flex; align-items:center; justify-content:center;">
+        <img id="qrCodeImg" src="" alt="QR Code" style="width:100%; height:100%; border-radius:10px;">
+        <div style="position:absolute; width:44px; height:44px; background:#090512; border:1.5px solid var(--gold-light); border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--gold-light); font-size:22px; box-shadow:0 0 10px var(--gold-main);">⚜️</div>
       </div>
-      <p id="shareProfileLinkText" style="color:#e08aff; font-size:13px; margin:12px 0; word-break:break-all; direction:ltr;"></p>
+      <div id="shareUrlDisplay" style="font-size:12px; color:#e08aff; word-break:break-all; margin-bottom:12px; direction:ltr;"></div>
       <div style="display:flex; gap:10px;">
-        <button id="copyShareLinkBtn" class="btn btn-gold" style="flex:1;">نسخ الرابط</button>
-        <button id="closeQrModal" class="btn">إغلاق</button>
+        <button class="btn btn-gold" id="copyShareUrlBtn" style="flex:1;">نسخ الرابط</button>
+        <button class="btn" id="closeQrModalBtn" style="flex:1;">إغلاق</button>
       </div>
     </div>
   </div>
 
   <script type="module">
-    import { initLayout, getFleurSVG, getCurrentUser, setCurrentUser, formatPresenceText, ghGet, ghSet, ghUploadFile, LOADER_HTML } from "./app.js";
+    import { initLayout, getCurrentUser, setCurrentUser, isDeveloperUser, fleurSVG, infinityLoaderHTML, formatPresenceText, ghGet, ghSet, uploadMediaToGitHub } from "./app.js";
 
     initLayout("profile");
 
     const container = document.getElementById("profileContainer");
-    container.innerHTML = LOADER_HTML;
-
     const me = getCurrentUser();
-    const params = new URLSearchParams(window.location.search);
-    const targetParam = params.get("u");
+    const isPrivileged = me && (isDeveloperUser(me) || me.isEmperor || me.isViceEmperor);
 
-    const users = (await ghGet("users")) || {};
+    let usersMap = {};
     let targetUser = null;
 
-    if (targetParam) {
-      targetUser = Object.values(users).find(u => u && (u.username === targetParam || u.phone === targetParam));
-    } else if (me) {
-      targetUser = users[me.phone] || me;
-    }
+    async function loadProfile() {
+      container.innerHTML = infinityLoaderHTML();
+      usersMap = (await ghGet("users")) || {};
 
-    if (!targetUser) {
-      container.innerHTML = `<div class="card" style="text-align:center;"><p style="margin-bottom:12px;">المستخدم غير موجود أو لم تقم بتسجيل الدخول.</p><a href="auth" class="btn btn-gold">تسجيل الدخول</a></div>`;
-    } else {
-      const isOwner = me && me.phone === targetUser.phone;
-      const myBlocked = (me && users[me.phone]?.blocked) || {};
-      const isBlocked = Boolean(myBlocked[targetUser.phone]);
-      const presenceStr = formatPresenceText(targetUser);
+      const params = new URLSearchParams(window.location.search);
+      const queryUsername = (params.get("u") || "").trim().toLowerCase();
+      const queryPhone = (params.get("phone") || "").trim();
+
+      if (queryUsername) {
+        targetUser = Object.values(usersMap).find(u => (u.username || "").toLowerCase() === queryUsername);
+      } else if (queryPhone) {
+        targetUser = usersMap[queryPhone];
+      } else if (me) {
+        targetUser = usersMap[me.phone] || me;
+      }
+
+      if (!targetUser) {
+        container.innerHTML = `
+          <div class="card" style="text-align:center;">
+            <h3 style="color:var(--gold-light);">لم يتم العثور على الملف الشخصي</h3>
+            <p style="color:var(--text-muted); margin:10px 0;">يرجى تسجيل الدخول أو التحقق من رابط العضو.</p>
+            <a href="auth" class="btn btn-gold">تسجيل الدخول</a>
+          </div>
+        `;
+        return;
+      }
+
+      const isOwnProfile = me && String(me.phone) === String(targetUser.phone);
+      const presence = formatPresenceText(targetUser, isPrivileged);
+      const shareUrl = `https://zenon90.github.io/elite/profile?u=${encodeURIComponent(targetUser.username || targetUser.phone)}`;
 
       container.innerHTML = `
         <div class="card" style="padding:0; overflow:hidden;">
-          <div style="height:150px; background:linear-gradient(135deg,#3c096c,#090512); position:relative;">
+          <div style="height:175px; background:linear-gradient(135deg, #240046, #090512); position:relative;">
             ${targetUser.cover ? `<img src="${targetUser.cover}" style="width:100%; height:100%; object-fit:cover;">` : ""}
           </div>
-          <div style="padding:0 18px 20px; text-align:center; margin-top:-46px; position:relative;">
-            <div style="width:92px; height:92px; border-radius:50%; border:3px solid var(--gold-light); margin:0 auto 10px; overflow:hidden; background:#140c24; display:flex; align-items:center; justify-content:center; box-shadow:var(--neon-glow);">
-              ${targetUser.avatar ? `<img src="${targetUser.avatar}" style="width:100%; height:100%; object-fit:cover;">` : getFleurSVG(44)}
+          <div style="padding:0 18px 20px; text-align:center; margin-top:-48px; position:relative;">
+            <div style="width:96px; height:96px; border-radius:50%; margin:0 auto 10px; border:3px solid var(--gold-light); background:#140826; overflow:hidden; display:flex; align-items:center; justify-content:center; box-shadow:var(--neon-glow);">
+              ${targetUser.avatar ? `<img src="${targetUser.avatar}" style="width:100%; height:100%; object-fit:cover;">` : fleurSVG("hero-fleur")}
             </div>
-            <h2 style="color:var(--gold-light); font-size:22px;">${targetUser.name || targetUser.username}</h2>
-            <p style="color:#e08aff; font-size:14px; margin:2px 0;">@${targetUser.username || targetUser.phone}</p>
-            ${presenceStr ? `<p style="font-size:12px; color:${presenceStr === "متصل الآن" ? "#4ade80" : "var(--text-muted)"}; margin-top:4px;">● ${presenceStr}</p>` : ""}
-            ${targetUser.rank ? `<span style="display:inline-block; margin-top:6px; padding:4px 12px; border-radius:20px; border:1px solid var(--gold-main); font-size:12px; color:var(--gold-light);">${targetUser.rank}</span>` : ""}
-            ${targetUser.privacy?.phone !== "hidden" ? `<p style="font-size:12px; color:var(--text-muted); margin-top:6px;">رقم الهاتف: ${targetUser.phone}</p>` : ""}
-            <p style="margin-top:12px; line-height:1.7; color:var(--text-main);">${targetUser.bio || "لا يوجد وصف شخصي."}</p>
+            <h2 style="color:var(--gold-light);">${targetUser.name || targetUser.username}</h2>
+            <div style="color:#e08aff; font-size:14px; margin-top:2px; direction:ltr;">@${targetUser.username || ""}</div>
+            ${targetUser.rank ? `<div style="display:inline-block; margin-top:6px; padding:4px 14px; border-radius:20px; background:rgba(212,175,55,0.18); border:1px solid var(--gold-main); color:var(--gold-light); font-size:13px;">${targetUser.rank}</div>` : ""}
+            ${presence ? `<div style="font-size:12px; color:#4cc9f0; margin-top:6px;">${presence}</div>` : ""}
+            ${targetUser.bio ? `<p style="color:var(--text-main); margin-top:12px; line-height:1.6;">${targetUser.bio}</p>` : ""}
 
-            <div class="stack-list" style="margin-top:16px;">
-              <button id="shareQrBtn" class="btn btn-gold">مشاركة الملف الشخصي (QR)</button>
-              ${!isOwner && me ? `
-                <a href="chats?with=${encodeURIComponent(targetUser.phone)}" class="btn">محادثة</a>
-                <button id="toggleBlockUserBtn" class="btn btn-danger">${isBlocked ? "رفع الحظر" : "حظر المستخدم"}</button>
-              ` : ""}
-              ${isOwner ? `
-                <button id="openEditProfileBtn" class="btn">تعديل الملف الشخصي</button>
-                <button id="deleteMyAccountBtn" class="btn btn-danger">حذف الحساب نهائياً</button>
-              ` : ""}
+            <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:18px;">
+              ${isOwnProfile
+                ? `<button class="btn btn-gold" id="openEditModalBtn" style="flex:1;">تعديل الملف الشخصي</button>`
+                : `<a href="chats?with=${encodeURIComponent(targetUser.phone)}" class="btn btn-gold" style="flex:1;">مراسلة</a>`
+              }
+              <button class="btn" id="openQrModalBtn" style="flex:1;">مشاركة QR</button>
             </div>
+            ${isOwnProfile ? `<button class="btn btn-danger" id="deleteAccountBtn" style="width:100%; margin-top:12px;">حذف الحساب نهائياً</button>` : ""}
           </div>
         </div>
       `;
 
-      // Golden QR Code with Reliable QuickChart QR API + Center Fleur-de-lis
-      document.getElementById("shareQrBtn").addEventListener("click", () => {
-        const shareUrl = `https://zenon90.github.io/elite/profile?u=${encodeURIComponent(targetUser.username || targetUser.phone)}`;
-        document.getElementById("shareProfileLinkText").textContent = shareUrl;
-        document.getElementById("qrCenterFleur").innerHTML = getFleurSVG(28);
-        document.getElementById("qrCodeImg").src = `https://quickchart.io/qr?text=${encodeURIComponent(shareUrl)}&dark=ffd700&light=090512&ecLevel=H&size=240&margin=1`;
-        document.getElementById("qrShareModal").classList.add("active");
+      document.getElementById("openQrModalBtn").addEventListener("click", () => {
+        document.getElementById("shareUrlDisplay").textContent = shareUrl;
+        document.getElementById("qrCodeImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&color=ffd700&bgcolor=090512&margin=1&data=${encodeURIComponent(shareUrl)}`;
+        document.getElementById("qrModal").classList.remove("hidden");
       });
 
-      document.getElementById("copyShareLinkBtn").addEventListener("click", async () => {
-        await navigator.clipboard.writeText(document.getElementById("shareProfileLinkText").textContent);
-        alert("تم نسخ رابط الملف الشخصي.");
-      });
+      if (isOwnProfile) {
+        document.getElementById("openEditModalBtn").addEventListener("click", () => {
+          document.getElementById("editNameInput").value = targetUser.name || "";
+          document.getElementById("editUsernameInput").value = targetUser.username || "";
+          document.getElementById("editBioInput").value = targetUser.bio || "";
+          document.getElementById("editPassInput").value = "";
+          document.getElementById("editProfileModal").classList.remove("hidden");
+        });
 
-      document.getElementById("closeQrModal").addEventListener("click", () => {
-        document.getElementById("qrShareModal").classList.remove("active");
-      });
-
-      document.getElementById("toggleBlockUserBtn")?.addEventListener("click", async () => {
-        const curUsers = (await ghGet("users")) || {};
-        curUsers[me.phone].blocked = curUsers[me.phone].blocked || {};
-        if (curUsers[me.phone].blocked[targetUser.phone]) {
-          delete curUsers[me.phone].blocked[targetUser.phone];
-        } else {
-          curUsers[me.phone].blocked[targetUser.phone] = true;
-        }
-        await ghSet("users", curUsers);
-        window.location.reload();
-      });
-
-      document.getElementById("openEditProfileBtn")?.addEventListener("click", () => {
-        document.getElementById("editNameInput").value = targetUser.name || "";
-        document.getElementById("editUsernameInput").value = targetUser.username || "";
-        document.getElementById("editBioInput").value = targetUser.bio || "";
-        document.getElementById("editProfileModal").classList.add("active");
-      });
-
-      document.getElementById("closeEditProfileModal").addEventListener("click", () => {
-        document.getElementById("editProfileModal").classList.remove("active");
-      });
-
-      // Save Independent Profile Changes (Does NOT overwrite Rank Card title/avatar/bio)
-      document.getElementById("saveProfileChangesBtn").addEventListener("click", async () => {
-        const btn = document.getElementById("saveProfileChangesBtn");
-        btn.disabled = true;
-        btn.textContent = "جاري الحفظ...";
-        try {
-          const curUsers = (await ghGet("users")) || {};
-          const u = curUsers[me.phone] || targetUser;
-
-          const coverFile = document.getElementById("editCoverFile").files[0];
-          const avatarFile = document.getElementById("editAvatarFile").files[0];
-
-          if (coverFile) {
-            const upCover = await ghUploadFile("covers", coverFile);
-            if (upCover.url) u.cover = upCover.url;
-          }
-          if (avatarFile) {
-            const upAvatar = await ghUploadFile("avatars", avatarFile);
-            if (upAvatar.url) u.avatar = upAvatar.url;
-          }
-
-          const newName = document.getElementById("editNameInput").value.trim();
-          const newUser = document.getElementById("editUsernameInput").value.trim().replace(/[^a-zA-Z0-9_]/g, "");
-          const newBio = document.getElementById("editBioInput").value.trim();
-          const newPass = document.getElementById("editPassInput").value.trim();
-
-          if (newName) u.name = newName;
-          if (newUser) u.username = newUser;
-          u.bio = newBio;
-          if (newPass) u.password = newPass;
-
-          curUsers[me.phone] = u;
-          await ghSet("users", curUsers);
-          setCurrentUser(u);
-          window.location.reload();
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "حفظ التعديلات";
-        }
-      });
-
-      document.getElementById("deleteMyAccountBtn")?.addEventListener("click", async () => {
-        if (!confirm("تحذير نهائي: هل أنت متأكد من حذف حسابك وجميع بياناتك نهائياً؟")) return;
-        const curUsers = (await ghGet("users")) || {};
-        delete curUsers[me.phone];
-        await ghSet("users", curUsers);
-        setCurrentUser(null);
-        alert("تم حذف الحساب نهائياً.");
-        window.location.href = "auth";
-      });
+        document.getElementById("deleteAccountBtn").addEventListener("click", async () => {
+          if (!confirm("تحذير: هل أنت متأكد من حذف حسابك وجميع بياناتك نهائياً؟ لا يمكن التراجع عن هذه الخطوة.")) return;
+          delete usersMap[targetUser.phone];
+          await ghSet("users", usersMap);
+          setCurrentUser(null);
+          alert("تم حذف الحساب بنجاح.");
+          window.location.href = "auth";
+        });
+      }
     }
+
+    document.getElementById("closeQrModalBtn").addEventListener("click", () => {
+      document.getElementById("qrModal").classList.add("hidden");
+    });
+
+    document.getElementById("copyShareUrlBtn").addEventListener("click", () => {
+      const txt = document.getElementById("shareUrlDisplay").textContent;
+      navigator.clipboard.writeText(txt);
+      alert("تم نسخ رابط الملف الشخصي.");
+    });
+
+    document.getElementById("cancelEditProfileBtn").addEventListener("click", () => {
+      document.getElementById("editProfileModal").classList.add("hidden");
+    });
+
+    document.getElementById("saveProfileBtn").addEventListener("click", async () => {
+      if (!targetUser) return;
+      const btn = document.getElementById("saveProfileBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري الحفظ...";
+
+      try {
+        const newName = document.getElementById("editNameInput").value.trim();
+        const newUsername = document.getElementById("editUsernameInput").value.trim().replace(/[^a-zA-Z0-9_]/g, "");
+        const newBio = document.getElementById("editBioInput").value.trim();
+        const newPass = document.getElementById("editPassInput").value.trim();
+        const coverFile = document.getElementById("editCoverFile").files[0];
+        const avatarFile = document.getElementById("editAvatarFile").files[0];
+
+        if (coverFile) targetUser.cover = await uploadMediaToGitHub(coverFile, "covers");
+        if (avatarFile) targetUser.avatar = await uploadMediaToGitHub(avatarFile, "avatars");
+        if (newName) targetUser.name = newName;
+        if (newUsername) targetUser.username = newUsername;
+        targetUser.bio = newBio;
+        if (newPass) targetUser.password = newPass;
+
+        usersMap[targetUser.phone] = targetUser;
+        await ghSet("users", usersMap);
+        setCurrentUser(targetUser);
+        document.getElementById("editProfileModal").classList.add("hidden");
+        await loadProfile();
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "حفظ التعديلات";
+      }
+    });
+
+    loadProfile();
   </script>
 </body>
 </html>

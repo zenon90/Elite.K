@@ -18,7 +18,6 @@
     <div id="ranksViewArea" class="stack-list"></div>
   </main>
 
-  <!-- Rank Details & Video Modal -->
   <div class="modal-backdrop hidden" id="rankModal">
     <div class="modal-box">
       <div id="rankModalMedia" style="margin-bottom:14px;"></div>
@@ -34,7 +33,7 @@
   </div>
 
   <script type="module">
-    import { initLayout, getCurrentUser, isDeveloperUser, RANK_HIERARCHY, neonIcon, fleurSVG, infinityLoaderHTML, ghGet, ghSet } from "./app.js";
+    import { initLayout, getCurrentUser, isDeveloperUser, RANK_HIERARCHY, neonIcon, fleurSVG, infinityLoaderHTML, renderDesignMediaHTML, ghGet, ghSet } from "./app.js";
 
     initLayout("ranks");
     document.getElementById("ranksHeadIcon").innerHTML = neonIcon("crown", "neon-icon");
@@ -52,47 +51,6 @@
         const ib = RANK_HIERARCHY.indexOf(b.rank);
         return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
       });
-    }
-
-    function openRankDetailsModal(id) {
-      const item = allRanks[id];
-      if (!item) return;
-      selectedRankId = id;
-      document.getElementById("rankModalTitle").textContent = item.title || "";
-      document.getElementById("rankModalRank").textContent = item.rank || "";
-      const subParts = [item.guild, item.gerousia, item.kingdom, item.duchy].filter(Boolean);
-      document.getElementById("rankModalSub").textContent = subParts.join(" • ");
-      document.getElementById("rankModalBio").textContent = item.bio || "";
-
-      const mediaBox = document.getElementById("rankModalMedia");
-      mediaBox.innerHTML = "";
-      const videoSrc = item.video || item.videoUrl || item.designVideo || "";
-      if (videoSrc) {
-        const vid = document.createElement("video");
-        vid.src = videoSrc;
-        vid.controls = true;
-        vid.autoplay = true;
-        vid.loop = true;
-        vid.playsInline = true;
-        vid.preload = "auto";
-        vid.style.cssText = "width:100%; border-radius:12px; max-height:300px; background:#000; display:block;";
-        mediaBox.appendChild(vid);
-        vid.play().catch(() => {
-          vid.muted = true;
-          vid.play().catch(() => {});
-        });
-      } else if (item.avatar) {
-        const img = document.createElement("img");
-        img.src = item.avatar;
-        img.style.cssText = "width:100%; border-radius:12px; max-height:260px; object-fit:cover; display:block;";
-        mediaBox.appendChild(img);
-      }
-
-      const delBtn = document.getElementById("deleteRankBtn");
-      if (canDelete) delBtn.classList.remove("hidden");
-      else delBtn.classList.add("hidden");
-
-      document.getElementById("rankModal").classList.remove("hidden");
     }
 
     function renderMainCategories() {
@@ -192,16 +150,27 @@
       document.querySelectorAll("[data-rank-id]").forEach(card => {
         card.addEventListener("click", () => {
           const id = card.getAttribute("data-rank-id");
-          openRankDetailsModal(id);
+          const item = allRanks[id];
+          if (!item) return;
+          selectedRankId = id;
+          document.getElementById("rankModalTitle").textContent = item.title || "";
+          document.getElementById("rankModalRank").textContent = item.rank || "";
+          const subParts = [item.guild, item.gerousia, item.kingdom, item.duchy].filter(Boolean);
+          document.getElementById("rankModalSub").textContent = subParts.join(" • ");
+          document.getElementById("rankModalBio").textContent = item.bio || "";
+          document.getElementById("rankModalMedia").innerHTML = renderDesignMediaHTML(item.video, item.avatar);
+
+          const delBtn = document.getElementById("deleteRankBtn");
+          if (canDelete) delBtn.classList.remove("hidden");
+          else delBtn.classList.add("hidden");
+
+          document.getElementById("rankModal").classList.remove("hidden");
         });
       });
     }
 
     document.getElementById("closeRankModalBtn").addEventListener("click", () => {
-      const mediaBox = document.getElementById("rankModalMedia");
-      const vid = mediaBox.querySelector("video");
-      if (vid) vid.pause();
-      mediaBox.innerHTML = "";
+      document.getElementById("rankModalMedia").innerHTML = "";
       document.getElementById("rankModal").classList.add("hidden");
     });
 

@@ -3,359 +3,353 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>لوحة تحكم الإمبراطورية - ELITE EMPIRE</title>
+  <title>لوحة تحكم الإمبراطورية - ELITE</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
 </head>
 <body>
   <main class="container">
-    <div class="card hero-card">
-      <div id="empHeroIcon"></div>
-      <h2 class="hero-title" style="font-size:24px;">لوحة تحكم الإمبراطورية</h2>
-      <p style="color:var(--text-muted);">إدارة الأعضاء، الرتب، النقابات، الإشراف، والبلاغات</p>
+    <div class="card" style="text-align:center; border-color:var(--gold-light);">
+      <h2 style="color:var(--gold-light); display:flex; align-items:center; justify-content:center; gap:8px;">
+        <span id="empHeadIcon"></span> لوحة تحكم الإمبراطورية
+      </h2>
+      <p style="color:var(--text-muted); margin-top:6px;">إدارة الرتب، النقابات، المشرفين، والحسابات</p>
     </div>
 
-    <div id="empAccessDenied" class="card hidden" style="text-align:center;">
-      <p style="color:#ff6b6b;">هذه الصفحة مخصصة للإمبراطور ونائبه والمطور فقط.</p>
+    <!-- 1. Add Rank Card (File Upload or YouTube Shorts Link) -->
+    <div class="card">
+      <h3 style="color:var(--gold-light); margin-bottom:12px;">1. إضافة بطاقة رتبة جديدة</h3>
+      <label>صورة النصف العلوي للبطاقة</label>
+      <input type="file" id="rankThumbFile" accept="image/*">
+
+      <label>التصميم (اختر فيديو من الهاتف أو ضع رابط YouTube Shorts)</label>
+      <input type="file" id="rankVideoFile" accept="video/*">
+      <input type="url" id="rankVideoUrlInput" placeholder="أو الصق رابط YouTube Shorts هنا (مثال: https://youtube.com/shorts/...)">
+
+      <label>اللقب</label>
+      <input type="text" id="rankTitleInput" placeholder="لقب صاحب الرتبة">
+
+      <label>الرتبة</label>
+      <select id="rankNameSelect"></select>
+
+      <label>النقابة (اختياري)</label>
+      <input type="text" id="rankGuildInput" placeholder="اسم النقابة إن وجدت">
+
+      <label>الچيروسية (اختياري)</label>
+      <input type="text" id="rankGerousiaInput" placeholder="اسم الچيروسية إن وجدت">
+
+      <label>المملكة (اختياري)</label>
+      <input type="text" id="rankKingdomInput" placeholder="اسم المملكة إن وجدت">
+
+      <label>الدوقية (اختياري)</label>
+      <input type="text" id="rankDuchyInput" placeholder="اسم الدوقية إن وجدت">
+
+      <label>رقم الهاتف (لربط الحساب بصلاحيات الرتبة فقط)</label>
+      <input type="tel" id="rankPhoneInput" placeholder="201xxxxxxxxx">
+
+      <label>النبذة</label>
+      <textarea id="rankBioInput" rows="3" placeholder="وصف ونبذة صاحب الرتبة..."></textarea>
+
+      <button type="button" class="btn btn-gold" id="addRankBtn" style="width:100%;">إضافة بطاقة الرتبة</button>
     </div>
 
-    <div id="empPanelBody" class="stack-list hidden">
-      <!-- 0. All Users Directory -->
-      <div class="card">
-        <h3 style="color:var(--gold-light); margin-bottom:10px;">قائمة جميع حسابات المستخدمين (<span id="totalUsersCount">0</span>)</h3>
-        <input type="text" id="empUserSearch" placeholder="بحث بالاسم أو اسم المستخدم أو رقم الهاتف...">
-        <div id="allUsersListBox" class="stack-list" style="max-height:360px; overflow-y:auto;"></div>
-      </div>
+    <!-- 2. Add Guild -->
+    <div class="card">
+      <h3 style="color:var(--gold-light); margin-bottom:12px;">2. إضافة نقابة جديدة</h3>
+      <label>اسم النقابة</label>
+      <input type="text" id="guildNameInput" placeholder="اسم النقابة">
+      <label>رمز النقابة</label>
+      <input type="text" id="guildEmojiInput" placeholder="⚔️">
+      <label>وصف النقابة</label>
+      <textarea id="guildDescInput" rows="2" placeholder="نبذة عن النقابة..."></textarea>
+      <button type="button" class="btn btn-gold" id="addGuildBtn" style="width:100%;">إضافة النقابة</button>
+    </div>
 
-      <!-- 1. Ban / Unban Members -->
-      <div class="card">
-        <h3 style="color:var(--gold-light); margin-bottom:10px;">1. حظر ورفع الحظر عن الأعضاء</h3>
-        <input type="text" id="banPhoneInput" placeholder="أدخل رقم هاتف العضو (مثال: 2010xxxxxxxx)">
-        <div style="display:flex; gap:10px;">
-          <button id="banUserBtn" class="btn btn-danger" style="flex:1;">حظر الحساب</button>
-          <button id="unbanUserBtn" class="btn btn-gold" style="flex:1;">رفع الحظر</button>
-        </div>
+    <!-- 3. Supervisors Assignment -->
+    <div class="card">
+      <h3 style="color:var(--gold-light); margin-bottom:12px;">3. تعيين المشرفين (الأدمن / الصحيفة / الحسبة / البنك)</h3>
+      <label>القسم</label>
+      <select id="supSectionSelect">
+        <option value="admin">مشرف الأدمن</option>
+        <option value="news">مشرف الصحيفة</option>
+        <option value="hisba">مشرف الحسبة</option>
+        <option value="bank">مشرف البنك</option>
+      </select>
+      <label>رقم هاتف العضو</label>
+      <input type="tel" id="supPhoneInput" placeholder="201xxxxxxxxx">
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn btn-gold" id="grantSupBtn" style="flex:1;">منح الإشراف</button>
+        <button type="button" class="btn btn-danger" id="revokeSupBtn" style="flex:1;">سحب الإشراف</button>
       </div>
+    </div>
 
-      <!-- 2. Add Rank Card (Independent from Profile Picture/Bio) -->
-      <div class="card">
-        <h3 style="color:var(--gold-light); margin-bottom:10px;">2. وضع بطاقة رتبة جديدة</h3>
-        <label>الصورة المصغرة للبطاقة</label>
-        <input type="file" id="rankAvatarFile" accept="image/*">
-        <label>التصميم (فيديو قصير يظهر أعلى نافذة الرتبة)</label>
-        <input type="file" id="rankVideoFile" accept="video/*">
-        <label>اللقب في البطاقة</label>
-        <input type="text" id="rankTitleInput" placeholder="لقب صاحب الرتبة">
-        <label>القسم</label>
-        <select id="rankCatSelect">
-          <option value="upper">الرتب العليا</option>
-          <option value="gerousia">الچيروسية</option>
-          <option value="royalty">الملكية</option>
-          <option value="duchy">الدوقية</option>
-          <option value="guild">رتب النقابة</option>
-        </select>
-        <div id="rankUnitWrap" class="hidden">
-          <label id="rankUnitLabel">اسم الوحدة</label>
-          <input type="text" id="rankUnitInput" placeholder="اكتب اسم النقابة / الچيروسية / المملكة / الدوقية">
-        </div>
-        <label>الرتبة</label>
-        <select id="rankNameSelect"></select>
-        <label>النبذة الخاصة بالبطاقة</label>
-        <textarea id="rankBioInput" rows="2" placeholder="نبذة تظهر في بطاقة الرتبة..."></textarea>
-        <label>رقم الهاتف (لربط صلاحيات الرتبة بحساب العضو عند الدخول)</label>
-        <input type="tel" id="rankPhoneInput" placeholder="201xxxxxxxxx">
-        <button id="publishRankBtn" class="btn btn-gold" style="width:100%;">نشر بطاقة الرتبة</button>
-      </div>
+    <!-- 4. Publish Form & Rule -->
+    <div class="card">
+      <h3 style="color:var(--gold-light); margin-bottom:12px;">4. نشر استمارة أو قانون</h3>
+      <label>النوع</label>
+      <select id="docTypeSelect">
+        <option value="forms">استمارة</option>
+        <option value="rules">قانون</option>
+      </select>
+      <label>العنوان</label>
+      <input type="text" id="docTitleInput" placeholder="عنوان الاستمارة أو القانون">
+      <label>النص</label>
+      <textarea id="docBodyInput" rows="3" placeholder="نص الاستمارة أو القانون..."></textarea>
+      <label>الشرح (اختياري للاستمارات)</label>
+      <textarea id="docExplainInput" rows="2" placeholder="شرح طريقة ملء الاستمارة..."></textarea>
+      <button type="button" class="btn btn-gold" id="pubDocBtn" style="width:100%;">نشر الآن</button>
+    </div>
 
-      <!-- 3. Moderation Roles -->
-      <div class="card">
-        <h3 style="color:var(--gold-light); margin-bottom:10px;">3. إضافة وإزالة الإشراف</h3>
-        <label>رقم هاتف العضو</label>
-        <input type="tel" id="modPhoneInput" placeholder="201xxxxxxxxx">
-        <label>القسم</label>
-        <select id="modSectionSelect">
-          <option value="admin">الأدمن</option>
-          <option value="news">الصحيفة</option>
-          <option value="tally">الحسبة</option>
-          <option value="bank">البنك (مشرف البنك)</option>
-        </select>
-        <div style="display:flex; gap:10px;">
-          <button id="grantModBtn" class="btn btn-gold" style="flex:1;">منح إشراف</button>
-          <button id="revokeModBtn" class="btn btn-danger" style="flex:1;">إزالة إشراف</button>
-        </div>
+    <!-- 5. Ban / Unban Member -->
+    <div class="card">
+      <h3 style="color:var(--gold-light); margin-bottom:12px;">5. حظر / فك حظر عضو</h3>
+      <input type="tel" id="banPhoneInput" placeholder="رقم هاتف العضو">
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn btn-danger" id="banUserBtn" style="flex:1;">حظر العضو</button>
+        <button type="button" class="btn" id="unbanUserBtn" style="flex:1;">فك الحظر</button>
       </div>
+    </div>
 
-      <!-- 4. Publish Form -->
-      <div class="card">
-        <h3 style="color:var(--gold-light); margin-bottom:10px;">4. نشر استمارة</h3>
-        <input type="text" id="formNameInput" placeholder="اسم الاستمارة">
-        <textarea id="formBodyInput" rows="4" placeholder="نص الاستمارة القابل للنسخ..."></textarea>
-        <textarea id="formExplainInput" rows="2" placeholder="الشرح (اختياري)"></textarea>
-        <button id="publishFormBtn" class="btn btn-gold" style="width:100%;">نشر الاستمارة</button>
-      </div>
+    <!-- 6. All Registered Users List -->
+    <div class="card">
+      <h3 style="color:var(--gold-light); margin-bottom:10px;">6. جميع حسابات المستخدمين المسجلين</h3>
+      <input type="text" id="empUserSearch" placeholder="ابحث بالاسم أو اسم المستخدم أو الرقم...">
+      <div id="empUsersList"></div>
+    </div>
 
-      <!-- 5. Publish Rule -->
-      <div class="card">
-        <h3 style="color:var(--gold-light); margin-bottom:10px;">5. نشر قانون</h3>
-        <input type="text" id="ruleTitleInput" placeholder="عنوان القانون">
-        <textarea id="ruleBodyInput" rows="3" placeholder="تفاصيل القانون..."></textarea>
-        <button id="publishRuleBtn" class="btn btn-gold" style="width:100%;">نشر القانون</button>
-      </div>
-
-      <!-- 6. Add Guild -->
-      <div class="card">
-        <h3 style="color:var(--gold-light); margin-bottom:10px;">6. إضافة نقابة</h3>
-        <input type="text" id="guildEmojiInput" placeholder="الرمز (إيموجي مثل ⚔️)">
-        <input type="text" id="guildNameInput" placeholder="اسم النقابة">
-        <textarea id="guildDescInput" rows="2" placeholder="وصف النقابة"></textarea>
-        <button id="addGuildBtn" class="btn btn-gold" style="width:100%;">إضافة النقابة</button>
-      </div>
-
-      <!-- 7. Reported Messages -->
-      <div class="card">
-        <h3 style="color:var(--gold-light); margin-bottom:10px;">7. الرسائل التي تم الإبلاغ عنها</h3>
-        <div id="reportsListBox" class="stack-list"></div>
-      </div>
+    <!-- 7. Reports -->
+    <div class="card">
+      <h3 style="color:var(--gold-light); margin-bottom:10px;">7. بلاغات الرسائل</h3>
+      <div id="empReportsList"></div>
     </div>
   </main>
 
   <script type="module">
-    import { initLayout, NEON_ICONS, RANK_HIERARCHY, getCurrentUser, isTopAuthority, formatPresenceText, ghGet, ghSet, ghUploadFile, genId, LOADER_HTML } from "./app.js";
+    import { initLayout, getCurrentUser, isDeveloperUser, RANK_HIERARCHY, neonIcon, infinityLoaderHTML, formatPresenceText, ghGet, ghSet, uploadMediaToGitHub } from "./app.js";
 
     initLayout("empire-panel");
-    document.getElementById("empHeroIcon").innerHTML = NEON_ICONS.empire.replace('class="neon-icon"', 'class="neon-icon-lg"');
+    document.getElementById("empHeadIcon").innerHTML = neonIcon("empire", "neon-icon");
 
-    const me = getCurrentUser();
-    if (!isTopAuthority(me)) {
-      document.getElementById("empAccessDenied").classList.remove("hidden");
-    } else {
-      document.getElementById("empPanelBody").classList.remove("hidden");
+    const user = getCurrentUser();
+    const isAllowed = user && (isDeveloperUser(user) || user.isEmperor || user.isViceEmperor);
+    if (!isAllowed) {
+      alert("هذا القسم مخصص للمطور والإمبراطور ونائب الإمبراطور فقط.");
+      window.location.href = "index.html";
     }
 
-    const rankSel = document.getElementById("rankNameSelect");
-    rankSel.innerHTML = RANK_HIERARCHY.map(r => `<option value="${r}">${r}</option>`).join("");
+    const rankSelect = document.getElementById("rankNameSelect");
+    rankSelect.innerHTML = RANK_HIERARCHY.map(r => `<option value="${r}">${r}</option>`).join("");
 
-    const catSel = document.getElementById("rankCatSelect");
-    const unitWrap = document.getElementById("rankUnitWrap");
-    const unitLabel = document.getElementById("rankUnitLabel");
-    catSel.addEventListener("change", () => {
-      const v = catSel.value;
-      if (v === "upper") unitWrap.classList.add("hidden");
-      else {
-        unitWrap.classList.remove("hidden");
-        const map = { gerousia: "اسم الچيروسية", royalty: "اسم المملكة", duchy: "اسم الدوقية", guild: "اسم النقابة" };
-        unitLabel.textContent = map[v] || "اسم الوحدة";
-      }
-    });
-
-    // Render All Registered Users Directory
-    const usersBox = document.getElementById("allUsersListBox");
-    usersBox.innerHTML = LOADER_HTML;
-    let allUsersObj = (await ghGet("users")) || {};
-
-    function renderUsersDirectory(filter = "") {
-      const q = filter.trim().toLowerCase();
-      const list = Object.values(allUsersObj).filter(u =>
-        u && (!q || (u.name || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q) || (u.phone || "").includes(q))
-      );
-      document.getElementById("totalUsersCount").textContent = String(list.length);
-      if (!list.length) {
-        usersBox.innerHTML = `<p style="color:var(--text-muted); text-align:center;">لا يوجد مستخدمون مطابقون.</p>`;
-        return;
-      }
-      usersBox.innerHTML = list.map(u => `
-        <div class="card" style="padding:12px; margin-bottom:0; display:flex; align-items:center; justify-content:space-between; gap:10px;">
-          <div>
-            <strong style="color:var(--gold-light);">${u.name || u.username}</strong>
-            <span style="color:#e08aff; font-size:12px;"> (@${u.username || "-"})</span>
-            <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-              الهاتف: ${u.phone} | الرتبة: ${u.rank || "عضو"} | ${formatPresenceText(u)}
-              ${u.banned ? `<span style="color:#ff6b6b; font-weight:bold;"> [محظور]</span>` : ""}
-            </div>
-          </div>
-          <div style="display:flex; gap:6px;">
-            <a href="profile?u=${encodeURIComponent(u.username || u.phone)}" class="btn btn-sm">الملف</a>
-            <button class="btn btn-danger btn-sm del-user-emp-btn" data-phone="${u.phone}" title="حذف الحساب">${NEON_ICONS.trash}</button>
-          </div>
-        </div>
-      `).join("");
-
-      document.querySelectorAll(".del-user-emp-btn").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const ph = btn.dataset.phone;
-          if (!confirm(`هل أنت متأكد من حذف حساب المستخدم (${ph}) نهائياً؟`)) return;
-          delete allUsersObj[ph];
-          await ghSet("users", allUsersObj);
-          renderUsersDirectory(document.getElementById("empUserSearch").value);
-        });
-      });
-    }
-
-    document.getElementById("empUserSearch").addEventListener("input", (e) => renderUsersDirectory(e.target.value));
-    renderUsersDirectory();
-
-    // Ban / Unban
-    document.getElementById("banUserBtn").addEventListener("click", async () => {
-      const ph = document.getElementById("banPhoneInput").value.replace(/[^0-9]/g, "");
-      if (!ph) return alert("أدخل رقم الهاتف.");
-      allUsersObj = (await ghGet("users")) || {};
-      if (!allUsersObj[ph]) return alert("الحساب غير مسجل.");
-      allUsersObj[ph].banned = true;
-      await ghSet("users", allUsersObj);
-      renderUsersDirectory();
-      alert("تم حظر الحساب بنجاح.");
-    });
-
-    document.getElementById("unbanUserBtn").addEventListener("click", async () => {
-      const ph = document.getElementById("banPhoneInput").value.replace(/[^0-9]/g, "");
-      if (!ph) return alert("أدخل رقم الهاتف.");
-      allUsersObj = (await ghGet("users")) || {};
-      if (!allUsersObj[ph]) return alert("الحساب غير مسجل.");
-      allUsersObj[ph].banned = false;
-      await ghSet("users", allUsersObj);
-      renderUsersDirectory();
-      alert("تم رفع الحظر بنجاح.");
-    });
-
-    // Publish Rank Card (Strictly keeps profile avatar/bio separate!)
-    document.getElementById("publishRankBtn").addEventListener("click", async () => {
-      const btn = document.getElementById("publishRankBtn");
+    // Add Rank Card (Independent from Profile avatar/bio)
+    document.getElementById("addRankBtn").addEventListener("click", async () => {
       const title = document.getElementById("rankTitleInput").value.trim();
-      const category = catSel.value;
-      const unitName = document.getElementById("rankUnitInput").value.trim();
-      const rank = rankSel.value;
-      const bio = document.getElementById("rankBioInput").value.trim();
+      const rank = rankSelect.value;
+      const guild = document.getElementById("rankGuildInput").value.trim();
+      const gerousia = document.getElementById("rankGerousiaInput").value.trim();
+      const kingdom = document.getElementById("rankKingdomInput").value.trim();
+      const duchy = document.getElementById("rankDuchyInput").value.trim();
       const phone = document.getElementById("rankPhoneInput").value.replace(/[^0-9]/g, "");
+      const bio = document.getElementById("rankBioInput").value.trim();
+      const thumbFile = document.getElementById("rankThumbFile").files[0];
+      const videoFile = document.getElementById("rankVideoFile").files[0];
+      const videoLink = document.getElementById("rankVideoUrlInput").value.trim();
 
-      if (!title || !phone) return alert("يرجى إدخال اللقب ورقم الهاتف.");
+      if (!title || !rank) return alert("يرجى إدخال اللقب واختيار الرتبة.");
+
+      const btn = document.getElementById("addRankBtn");
       btn.disabled = true;
-      btn.textContent = "جاري النشر...";
+      btn.textContent = "جاري الإضافة...";
+
       try {
-        let avatar = "", avatarPath = "", videoUrl = "", videoPath = "";
-        const avFile = document.getElementById("rankAvatarFile").files[0];
-        const vidFile = document.getElementById("rankVideoFile").files[0];
-        if (avFile) {
-          const up = await ghUploadFile("ranks", avFile);
-          avatar = up.url;
-          avatarPath = up.path;
-        }
-        if (vidFile) {
-          const upV = await ghUploadFile("ranks_videos", vidFile);
-          videoUrl = upV.url;
-          videoPath = upV.path;
-        }
+        let avatarUrl = "";
+        let videoUrl = videoLink || "";
+
+        if (thumbFile) avatarUrl = await uploadMediaToGitHub(thumbFile, "ranks");
+        if (videoFile) videoUrl = await uploadMediaToGitHub(videoFile, "ranks");
 
         const ranks = (await ghGet("ranks")) || {};
-        const id = genId("rank");
-        ranks[id] = { id, title, category, unitName, rank, bio, phone, avatar, avatarPath, videoUrl, videoPath, timestamp: Date.now() };
+        const rid = `rk_${Date.now()}`;
+        ranks[rid] = {
+          title,
+          rank,
+          guild,
+          gerousia,
+          kingdom,
+          duchy,
+          phone,
+          bio,
+          avatar: avatarUrl,
+          video: videoUrl,
+          createdAt: Date.now()
+        };
         await ghSet("ranks", ranks);
 
-        // Assign ONLY rank & unit permissions to user account without altering their personal profile photo or bio
-        const users = (await ghGet("users")) || {};
-        if (users[phone]) {
-          users[phone].rank = rank;
-          users[phone].unitName = unitName;
-          await ghSet("users", users);
-          allUsersObj = users;
-          renderUsersDirectory();
+        // Assign rank privilege to user account without overwriting their profile avatar/bio
+        if (phone) {
+          const users = (await ghGet("users")) || {};
+          if (users[phone]) {
+            users[phone].rank = rank;
+            await ghSet("users", users);
+          }
         }
-        alert("تم نشر بطاقة الرتبة بنجاح!");
+
+        alert("تمت إضافة بطاقة الرتبة بنجاح.");
         document.getElementById("rankTitleInput").value = "";
+        document.getElementById("rankVideoUrlInput").value = "";
         document.getElementById("rankBioInput").value = "";
-        document.getElementById("rankPhoneInput").value = "";
+      } catch (e) {
+        alert("حدث خطأ أثناء الإضافة: " + e.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "نشر بطاقة الرتبة";
+        btn.textContent = "إضافة بطاقة الرتبة";
       }
-    });
-
-    // Moderation Grant / Revoke
-    document.getElementById("grantModBtn").addEventListener("click", async () => {
-      const ph = document.getElementById("modPhoneInput").value.replace(/[^0-9]/g, "");
-      const sec = document.getElementById("modSectionSelect").value;
-      if (!ph) return alert("أدخل رقم الهاتف.");
-      const users = (await ghGet("users")) || {};
-      if (!users[ph]) return alert("المستخدم غير مسجل.");
-      users[ph].mods = users[ph].mods || {};
-      users[ph].mods[sec] = true;
-      await ghSet("users", users);
-      alert("تم منح الإشراف بنجاح.");
-    });
-
-    document.getElementById("revokeModBtn").addEventListener("click", async () => {
-      const ph = document.getElementById("modPhoneInput").value.replace(/[^0-9]/g, "");
-      const sec = document.getElementById("modSectionSelect").value;
-      if (!ph) return alert("أدخل رقم الهاتف.");
-      const users = (await ghGet("users")) || {};
-      if (!users[ph]) return alert("المستخدم غير مسجل.");
-      if (users[ph].mods) delete users[ph].mods[sec];
-      await ghSet("users", users);
-      alert("تمت إزالة الإشراف.");
-    });
-
-    // Forms, Rules, Guilds
-    document.getElementById("publishFormBtn").addEventListener("click", async () => {
-      const name = document.getElementById("formNameInput").value.trim();
-      const body = document.getElementById("formBodyInput").value.trim();
-      const explain = document.getElementById("formExplainInput").value.trim();
-      if (!name || !body) return alert("أدخل اسم ونص الاستمارة.");
-      const forms = (await ghGet("forms")) || {};
-      const id = genId("form");
-      forms[id] = { id, name, body, explain, timestamp: Date.now() };
-      await ghSet("forms", forms);
-      alert("تم نشر الاستمارة.");
-    });
-
-    document.getElementById("publishRuleBtn").addEventListener("click", async () => {
-      const title = document.getElementById("ruleTitleInput").value.trim();
-      const body = document.getElementById("ruleBodyInput").value.trim();
-      if (!title || !body) return alert("أدخل عنوان وتفاصيل القانون.");
-      const rules = (await ghGet("rules")) || {};
-      const id = genId("rule");
-      rules[id] = { id, title, body, timestamp: Date.now() };
-      await ghSet("rules", rules);
-      alert("تم نشر القانون.");
     });
 
     document.getElementById("addGuildBtn").addEventListener("click", async () => {
-      const emoji = document.getElementById("guildEmojiInput").value.trim() || "⚔️";
       const name = document.getElementById("guildNameInput").value.trim();
+      const emoji = document.getElementById("guildEmojiInput").value.trim() || "⚔️";
       const desc = document.getElementById("guildDescInput").value.trim();
-      if (!name) return alert("أدخل اسم النقابة.");
+      if (!name) return alert("يرجى إدخال اسم النقابة.");
       const guilds = (await ghGet("guilds")) || {};
-      const id = genId("guild");
-      guilds[id] = { id, emoji, name, desc, timestamp: Date.now() };
+      guilds[`g_${Date.now()}`] = { name, emoji, desc, createdAt: Date.now() };
       await ghSet("guilds", guilds);
-      alert("تمت إضافة النقابة.");
+      alert("تمت إضافة النقابة بنجاح.");
+      document.getElementById("guildNameInput").value = "";
+      document.getElementById("guildDescInput").value = "";
     });
 
-    // Reports
-    const repBox = document.getElementById("reportsListBox");
-    repBox.innerHTML = LOADER_HTML;
-    let reports = (await ghGet("reports")) || {};
-    function renderReports() {
-      const list = Object.values(reports).filter(Boolean);
-      if (!list.length) {
-        repBox.innerHTML = `<p style="color:var(--text-muted); text-align:center;">لا توجد بلاغات حالياً.</p>`;
+    document.getElementById("grantSupBtn").addEventListener("click", async () => {
+      const sec = document.getElementById("supSectionSelect").value;
+      const phone = document.getElementById("supPhoneInput").value.replace(/[^0-9]/g, "");
+      if (!phone) return alert("يرجى إدخال رقم الهاتف.");
+      const sups = (await ghGet("supervisors")) || {};
+      sups[sec] = sups[sec] || [];
+      if (!sups[sec].includes(phone)) sups[sec].push(phone);
+      await ghSet("supervisors", sups);
+      alert("تم منح صلاحية الإشراف بنجاح.");
+    });
+
+    document.getElementById("revokeSupBtn").addEventListener("click", async () => {
+      const sec = document.getElementById("supSectionSelect").value;
+      const phone = document.getElementById("supPhoneInput").value.replace(/[^0-9]/g, "");
+      if (!phone) return alert("يرجى إدخال رقم الهاتف.");
+      const sups = (await ghGet("supervisors")) || {};
+      sups[sec] = (sups[sec] || []).filter(p => p !== phone);
+      await ghSet("supervisors", sups);
+      alert("تم سحب صلاحية الإشراف.");
+    });
+
+    document.getElementById("pubDocBtn").addEventListener("click", async () => {
+      const type = document.getElementById("docTypeSelect").value;
+      const title = document.getElementById("docTitleInput").value.trim();
+      const body = document.getElementById("docBodyInput").value.trim();
+      const explain = document.getElementById("docExplainInput").value.trim();
+      if (!title || !body) return alert("يرجى إدخال العنوان والنص.");
+      const list = (await ghGet(type)) || {};
+      list[`doc_${Date.now()}`] = { title, body, explain, createdAt: Date.now() };
+      await ghSet(type, list);
+      alert("تم النشر بنجاح.");
+      document.getElementById("docTitleInput").value = "";
+      document.getElementById("docBodyInput").value = "";
+      document.getElementById("docExplainInput").value = "";
+    });
+
+    document.getElementById("banUserBtn").addEventListener("click", async () => {
+      const phone = document.getElementById("banPhoneInput").value.replace(/[^0-9]/g, "");
+      if (!phone) return alert("يرجى إدخال رقم الهاتف.");
+      const users = (await ghGet("users")) || {};
+      if (!users[phone]) return alert("العضو غير موجود.");
+      users[phone].banned = true;
+      await ghSet("users", users);
+      alert("تم حظر العضو.");
+    });
+
+    document.getElementById("unbanUserBtn").addEventListener("click", async () => {
+      const phone = document.getElementById("banPhoneInput").value.replace(/[^0-9]/g, "");
+      if (!phone) return alert("يرجى إدخال رقم الهاتف.");
+      const users = (await ghGet("users")) || {};
+      if (!users[phone]) return alert("العضو غير موجود.");
+      users[phone].banned = false;
+      await ghSet("users", users);
+      alert("تم فك الحظر عن العضو.");
+    });
+
+    let allUsersCache = {};
+    function renderAllUsers(q = "") {
+      const container = document.getElementById("empUsersList");
+      const term = q.trim().toLowerCase();
+      const list = Object.values(allUsersCache).filter(u => u && u.phone && (
+        !term ||
+        (u.name || "").toLowerCase().includes(term) ||
+        (u.username || "").toLowerCase().includes(term) ||
+        String(u.phone).includes(term)
+      ));
+
+      if (list.length === 0) {
+        container.innerHTML = `<p style="color:var(--text-muted); text-align:center;">لا يوجد مستخدمون.</p>`;
         return;
       }
-      repBox.innerHTML = list.map(r => `
-        <div class="card" style="margin-bottom:0; border-color:#ff6b6b;">
-          <p><strong>المُبلِّغ:</strong> ${r.reporterName} (${r.reporterPhone})</p>
-          <p><strong>صاحب الرسالة:</strong> ${r.senderName} (${r.senderPhone})</p>
-          <p style="margin:6px 0; color:var(--gold-light);"><strong>نص الرسالة:</strong> ${r.messageText || "[وسائط]"}</p>
-          <button class="btn btn-danger btn-sm del-rep-btn" data-id="${r.id}">حذف البلاغ</button>
+
+      container.innerHTML = list.map(u => `
+        <div class="card" style="padding:12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <div style="color:var(--gold-light); font-weight:bold;">${u.name || u.username}</div>
+            <div style="font-size:12px; color:#e08aff;">@${u.username || ""} • ${u.phone}</div>
+            <div style="font-size:12px; color:var(--text-muted);">${u.rank || "عضو"} • ${formatPresenceText(u, true)}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <a href="profile?u=${encodeURIComponent(u.username || u.phone)}" class="btn" style="padding:6px 10px; font-size:12px;">الملف</a>
+            <button type="button" class="btn btn-danger" data-del-acc="${u.phone}" style="padding:6px 10px; font-size:12px;">حذف</button>
+          </div>
         </div>
       `).join("");
-      document.querySelectorAll(".del-rep-btn").forEach(b => {
-        b.addEventListener("click", async () => {
-          if (!confirm("حذف هذا البلاغ نهائياً؟")) return;
-          delete reports[b.dataset.id];
-          await ghSet("reports", reports);
-          renderReports();
+
+      document.querySelectorAll("[data-del-acc]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const p = btn.getAttribute("data-del-acc");
+          if (!confirm("هل أنت متأكد من حذف هذا الحساب نهائياً؟")) return;
+          delete allUsersCache[p];
+          await ghSet("users", allUsersCache);
+          renderAllUsers(document.getElementById("empUserSearch").value);
         });
       });
     }
-    renderReports();
+
+    document.getElementById("empUserSearch").addEventListener("input", (e) => renderAllUsers(e.target.value));
+
+    async function loadDashboardData() {
+      document.getElementById("empUsersList").innerHTML = infinityLoaderHTML();
+      document.getElementById("empReportsList").innerHTML = infinityLoaderHTML();
+
+      allUsersCache = (await ghGet("users")) || {};
+      renderAllUsers();
+
+      const reports = (await ghGet("reports")) || [];
+      const repEl = document.getElementById("empReportsList");
+      if (reports.length === 0) {
+        repEl.innerHTML = `<p style="color:var(--text-muted); text-align:center;">لا توجد بلاغات حالياً.</p>`;
+      } else {
+        repEl.innerHTML = reports.map((r, idx) => `
+          <div class="card" style="padding:12px; margin-bottom:8px; border-color:#ff4d6d;">
+            <div style="font-size:13px; color:#ff6b6b; font-weight:bold;">المُبلَّغ عنه: ${r.senderName} (${r.senderPhone})</div>
+            <div style="font-size:12px; color:#e08aff;">مُرسِل البلاغ: ${r.reporterName} (${r.reporterPhone})</div>
+            <div style="margin:6px 0; padding:8px; background:rgba(0,0,0,0.4); border-radius:8px;">${r.text}</div>
+            <button type="button" class="btn btn-danger" data-del-rep="${idx}" style="padding:5px 10px; font-size:12px;">حذف البلاغ</button>
+          </div>
+        `).join("");
+
+        document.querySelectorAll("[data-del-rep]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const idx = Number(btn.getAttribute("data-del-rep"));
+            reports.splice(idx, 1);
+            await ghSet("reports", reports);
+            loadDashboardData();
+          });
+        });
+      }
+    }
+
+    loadDashboardData();
   </script>
 </body>
 </html>
