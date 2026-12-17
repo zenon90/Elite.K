@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>بنك الإمبراطورية - ELITE EMPIRE</title>
+  <title>ELITE BANK</title>
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.json">
 </head>
@@ -11,7 +11,7 @@
   <main class="container">
     <div class="card" style="text-align:center; border-color:var(--gold-light);">
       <h2 style="color:var(--gold-light); display:flex; align-items:center; justify-content:center; gap:8px;">
-        <span id="bankHeadIcon"></span> بنك إمبراطورية ELITE
+        <span id="bankHeadIcon"></span> بنك إيليت
       </h2>
     </div>
 
@@ -30,7 +30,7 @@
         <option value="deduct">خصم رصيد (-)</option>
       </select>
 
-      <label>المبلغ (بيلي)</label>
+      <label>المبلغ (EXP)</label>
       <input type="number" id="txAmountInput" min="1" placeholder="1000">
 
       <label>السبب / الوصف</label>
@@ -78,7 +78,7 @@
         <div class="card" style="text-align:center; background:radial-gradient(circle, rgba(212,175,55,0.18), rgba(14,9,26,0.95)); border-color:var(--gold-light);">
           <div style="color:var(--text-muted); font-size:14px;">الرصيد الحالي لحساب ${user.name || user.username}</div>
           <div style="font-size:34px; font-weight:900; color:var(--gold-light); margin:10px 0; text-shadow:0 0 12px var(--neon-purple);">
-            ${Number(myAccount.balance || 0).toLocaleString("en-US")} بيلي
+            ${Number(myAccount.balance || 0).toLocaleString("en-US")} EXP
           </div>
           <div style="font-size:12px; color:#e08aff;">رقم الحساب: ${user.phone}</div>
         </div>
@@ -91,7 +91,7 @@
                 <div style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(212,175,55,0.25); margin-bottom:8px;">
                   <div style="display:flex; justify-content:space-between; font-weight:bold; color:${t.type === "add" ? "#4ade80" : "#f87171"};">
                     <span>${t.type === "add" ? "إيداع (+)" : "خصم (-)"}</span>
-                    <span>${Number(t.amount).toLocaleString("en-US")} بيلي</span>
+                    <span>${Number(t.amount).toLocaleString("en-US")} EXP</span>
                   </div>
                   <div style="font-size:13px; color:var(--text-main); margin-top:4px;">${t.reason || "معاملة بنكية"}</div>
                   <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-top:6px;">
