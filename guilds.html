@@ -13,7 +13,6 @@
       <h2 style="color:var(--gold-light); display:flex; align-items:center; justify-content:center; gap:8px;">
         <span id="guildsHeadIcon"></span> نقابات ELITE
       </h2>
-      <p style="color:var(--text-muted); margin-top:6px;">اختر نقابة لعرض رتبها من متدرب إلى أدميرال</p>
     </div>
 
     <div id="guildsViewArea" class="stack-list"></div>
@@ -139,12 +138,27 @@
           document.getElementById("guildRankBio").textContent = item.bio || "";
 
           const mediaBox = document.getElementById("guildRankMedia");
-          if (item.video) {
-            mediaBox.innerHTML = `<video src="${item.video}" controls autoplay loop playsinline preload="metadata" style="width:100%; border-radius:12px; max-height:280px; background:#000;"></video>`;
+          mediaBox.innerHTML = "";
+          const videoSrc = item.video || item.videoUrl || item.designVideo || "";
+          if (videoSrc) {
+            const vid = document.createElement("video");
+            vid.src = videoSrc;
+            vid.controls = true;
+            vid.autoplay = true;
+            vid.loop = true;
+            vid.playsInline = true;
+            vid.preload = "auto";
+            vid.style.cssText = "width:100%; border-radius:12px; max-height:300px; background:#000; display:block;";
+            mediaBox.appendChild(vid);
+            vid.play().catch(() => {
+              vid.muted = true;
+              vid.play().catch(() => {});
+            });
           } else if (item.avatar) {
-            mediaBox.innerHTML = `<img src="${item.avatar}" style="width:100%; border-radius:12px; max-height:260px; object-fit:cover;">`;
-          } else {
-            mediaBox.innerHTML = "";
+            const img = document.createElement("img");
+            img.src = item.avatar;
+            img.style.cssText = "width:100%; border-radius:12px; max-height:260px; object-fit:cover; display:block;";
+            mediaBox.appendChild(img);
           }
 
           const delBtn = document.getElementById("deleteGuildRankBtn");
@@ -157,7 +171,10 @@
     }
 
     document.getElementById("closeGuildRankModalBtn").addEventListener("click", () => {
-      document.getElementById("guildRankMedia").innerHTML = "";
+      const mediaBox = document.getElementById("guildRankMedia");
+      const vid = mediaBox.querySelector("video");
+      if (vid) vid.pause();
+      mediaBox.innerHTML = "";
       document.getElementById("guildRankModal").classList.add("hidden");
     });
 
