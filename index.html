@@ -4,154 +4,164 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ELITE EMPIRE - الشاشة الرئيسية</title>
-  <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
 </head>
 <body>
   <main class="container">
+    <!-- Hero Card -->
     <div class="card hero-card">
-      <div id="heroFleurBox"></div>
-      <h1 class="hero-title">ELITE</h1>
-      <p style="color:var(--text-muted); margin-top:6px;">إمبراطورية الأنمي الملكية</p>
+      <div id="heroEmblem"></div>
+      <div class="hero-title">ELITE</div>
+      <p style="color:var(--text-muted); margin-top:8px;">إمبراطورية الأنمي الرسمية</p>
     </div>
 
-    <div id="leadershipBox" class="stack-list" style="margin-bottom:16px;"></div>
+    <!-- Leadership Stack (Emperor & Vice-Emperor with Top-Half Image) -->
+    <div id="leadershipContainer" class="stack-list"></div>
 
-    <div id="sectionsStack" class="stack-list"></div>
+    <!-- Main Sections Stack -->
+    <div class="stack-list" id="sectionsStack">
+      <a href="ranks" class="section-card">
+        <div id="icoRanks"></div>
+        <h3>الرتب</h3>
+      </a>
+      <a href="guilds" class="section-card">
+        <div id="icoGuilds"></div>
+        <h3>النقابات</h3>
+      </a>
+      <a href="news" class="section-card">
+        <span class="unread-badge hidden" id="homeNewsBadge">0</span>
+        <div id="icoNews"></div>
+        <h3>الصحيفة</h3>
+      </a>
+      <a href="admin" class="section-card hidden" id="homeAdminCard">
+        <span class="unread-badge hidden" id="homeAdminBadge">0</span>
+        <div id="icoAdmin"></div>
+        <h3>الأدمن</h3>
+      </a>
+      <a href="chats" class="section-card">
+        <span class="unread-badge hidden" id="homeChatsBadge">0</span>
+        <div id="icoChats"></div>
+        <h3>المحادثات</h3>
+      </a>
+      <a href="forms" class="section-card hidden" id="homeFormsCard">
+        <div id="icoForms"></div>
+        <h3>الإستمارات</h3>
+      </a>
+      <a href="rules" class="section-card">
+        <div id="icoRules"></div>
+        <h3>القوانين</h3>
+      </a>
+      <a href="bank" class="section-card">
+        <div id="icoBank"></div>
+        <h3>البنك</h3>
+      </a>
+    </div>
   </main>
 
-  <div class="modal-backdrop" id="leaderDetailModal">
+  <!-- Leader Details & Video Modal -->
+  <div class="modal-backdrop hidden" id="leaderModal">
     <div class="modal-box">
-      <video id="leaderModalVideo" class="modal-video-top hidden" controls playsinline preload="metadata"></video>
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
-        <img id="leaderModalAvatar" src="" alt="avatar" style="width:66px; height:66px; border-radius:50%; border:2px solid var(--gold-light); object-fit:cover;">
-        <div>
-          <span id="leaderModalRole" style="color:#e08aff; font-size:13px; font-weight:bold;"></span>
-          <h3 id="leaderModalTitle" style="color:var(--gold-light); font-size:20px;"></h3>
-        </div>
-      </div>
-      <p id="leaderModalBio" style="line-height:1.75; margin-bottom:14px;"></p>
-      <div style="display:flex; gap:10px;">
-        <a id="leaderModalProfileBtn" href="#" class="btn btn-gold" style="flex:1;">الملف الشخصي</a>
-        <button id="closeLeaderModal" class="btn">إغلاق</button>
+      <div id="leaderModalVideoWrap" style="margin-bottom:14px;"></div>
+      <h2 id="leaderModalTitle" style="color:var(--gold-light); text-align:center;"></h2>
+      <p id="leaderModalRole" style="color:#e08aff; text-align:center; font-weight:bold; margin:6px 0;"></p>
+      <p id="leaderModalBio" style="color:var(--text-main); line-height:1.7; margin:12px 0; text-align:center;"></p>
+      <div style="display:flex; gap:10px; margin-top:14px;">
+        <a id="leaderModalProfileBtn" href="#" class="btn btn-gold" style="flex:1;">زيارة الملف الشخصي</a>
+        <button id="closeLeaderModalBtn" class="btn" style="flex:1;">إغلاق</button>
       </div>
     </div>
   </div>
 
   <script type="module">
-    import { initLayout, NEON_ICONS, getFleurSVG, RANK_HIERARCHY, hasRankOrAbove, getCurrentUser, isTopAuthority, ghGet, LOADER_HTML, updateUnreadBadges } from "./app.js";
+    import { initLayout, getCurrentUser, isDeveloperUser, hasRankOrAbove, RANK_HIERARCHY, fleurSVG, neonIcon, infinityLoaderHTML, ghGet } from "./app.js";
 
     initLayout("index");
-    document.getElementById("heroFleurBox").innerHTML = getFleurSVG(68);
 
-    const me = getCurrentUser();
-    const isEmpireLeader = isTopAuthority(me);
-    const isRanked = me && me.rank && RANK_HIERARCHY.includes(me.rank);
-    const isBannerOrAbove = isEmpireLeader || (me && hasRankOrAbove(me.rank, "حامل بيرق"));
+    document.getElementById("heroEmblem").innerHTML = fleurSVG("hero-fleur");
+    document.getElementById("icoRanks").innerHTML = neonIcon("crown", "neon-icon neon-icon-lg");
+    document.getElementById("icoGuilds").innerHTML = neonIcon("shield", "neon-icon neon-icon-lg");
+    document.getElementById("icoNews").innerHTML = neonIcon("news", "neon-icon neon-icon-lg");
+    document.getElementById("icoAdmin").innerHTML = neonIcon("admin", "neon-icon neon-icon-lg");
+    document.getElementById("icoChats").innerHTML = neonIcon("chat", "neon-icon neon-icon-lg");
+    document.getElementById("icoForms").innerHTML = neonIcon("forms", "neon-icon neon-icon-lg");
+    document.getElementById("icoRules").innerHTML = neonIcon("rules", "neon-icon neon-icon-lg");
+    document.getElementById("icoBank").innerHTML = neonIcon("bank", "neon-icon neon-icon-lg");
 
-    const sections = [
-      { href: "ranks", icon: NEON_ICONS.crown, title: "الرتب", desc: "الرتب العليا، الچيروسية، الملكية، والدوقية" },
-      { href: "guilds", icon: NEON_ICONS.swords, title: "النقابات", desc: "جميع نقابات المملكة ورتبها" },
-      { href: "news", icon: NEON_ICONS.news, title: "الصحيفة", desc: "أخبار وتحديثات الإمبراطورية", badge: "badge-news" },
-      ...(isBannerOrAbove ? [{ href: "admin", icon: NEON_ICONS.shield, title: "الأدمن", desc: "غرفة المشرفين من حامل بيرق فما فوق", badge: "badge-admin" }] : []),
-      { href: "chats", icon: NEON_ICONS.chat, title: "المحادثات", desc: "المحادثات الخاصة المشفرة والحالات", badge: "badge-chats" },
-      ...((isRanked || isEmpireLeader) ? [{ href: "forms", icon: NEON_ICONS.form, title: "الإستمارات", desc: "الاستمارات الرسمية لأصحاب الرتب" }] : []),
-      { href: "rules", icon: NEON_ICONS.scroll, title: "القوانين", desc: "دستور وقوانين ELITE EMPIRE" },
-      { href: "bank", icon: NEON_ICONS.bank, title: "البنك", desc: "الخزينة وسجل المعاملات" }
-    ];
+    const user = getCurrentUser();
+    const isDev = isDeveloperUser(user);
+    const isEmpireLeader = user && (isDev || user.isEmperor || user.isViceEmperor);
+    const isRanked = user && user.rank && RANK_HIERARCHY.includes(user.rank);
+    const isBannerOrAbove = isDev || isEmpireLeader || (user && hasRankOrAbove(user.rank, "حامل بيرق"));
 
-    document.getElementById("sectionsStack").innerHTML = sections.map(s => `
-      <a href="${s.href}" class="section-card">
-        <div class="section-card-main">
-          ${s.icon}
-          <div>
-            <h3>${s.title}</h3>
-            <p>${s.desc}</p>
-          </div>
-        </div>
-        ${s.badge ? `<span class="notif-badge ${s.badge} hidden">0</span>` : ""}
-      </a>
-    `).join("");
+    if (isBannerOrAbove) document.getElementById("homeAdminCard")?.classList.remove("hidden");
+    if (isRanked || isDev || isEmpireLeader) document.getElementById("homeFormsCard")?.classList.remove("hidden");
 
-    updateUnreadBadges();
+    const leadershipContainer = document.getElementById("leadershipContainer");
+    leadershipContainer.innerHTML = infinityLoaderHTML();
 
-    const leadBox = document.getElementById("leadershipBox");
-    leadBox.innerHTML = LOADER_HTML;
+    async function loadLeadership() {
+      const leadership = (await ghGet("leadership")) || {};
+      const order = ["emperor", "viceEmperor"];
+      let html = "";
 
-    const leadership = (await ghGet("leadership")) || {};
-    const users = (await ghGet("users")) || {};
-
-    const leadersList = [
-      { key: "emperor", roleLabel: "الإمبراطور", data: leadership.emperor },
-      { key: "viceEmperor", roleLabel: "نائب الإمبراطور", data: leadership.viceEmperor }
-    ];
-
-    function openLeaderModal(roleLabel, item) {
-      const u = users[item.phone];
-      const vid = document.getElementById("leaderModalVideo");
-      if (item.videoUrl) {
-        vid.src = item.videoUrl;
-        vid.classList.remove("hidden");
-        vid.play().catch(() => {});
-      } else {
-        vid.pause();
-        vid.removeAttribute("src");
-        vid.classList.add("hidden");
-      }
-
-      const av = document.getElementById("leaderModalAvatar");
-      if (item.avatar) {
-        av.src = item.avatar;
-        av.classList.remove("hidden");
-      } else {
-        av.classList.add("hidden");
-      }
-
-      document.getElementById("leaderModalRole").textContent = roleLabel;
-      document.getElementById("leaderModalTitle").textContent = item.title || roleLabel;
-      document.getElementById("leaderModalBio").textContent = item.bio || "لا توجد نبذة مضافة.";
-      document.getElementById("leaderModalProfileBtn").href = `profile?u=${encodeURIComponent((u && u.username) || item.username || item.phone)}`;
-      document.getElementById("leaderDetailModal").classList.add("active");
-    }
-
-    document.getElementById("closeLeaderModal").addEventListener("click", () => {
-      document.getElementById("leaderModalVideo").pause();
-      document.getElementById("leaderDetailModal").classList.remove("active");
-    });
-
-    leadBox.innerHTML = leadersList.map(({ key, roleLabel, data }) => {
-      if (!data) {
-        return `
-          <div class="card" style="display:flex; align-items:center; gap:14px;">
-            <div style="width:62px; height:62px; border-radius:50%; border:2px solid var(--gold-main); display:flex; align-items:center; justify-content:center; background:#1a0b2e;">${getFleurSVG(30)}</div>
-            <div>
-              <span style="color:#e08aff; font-size:12px; font-weight:bold;">${roleLabel}</span>
-              <h3 style="color:var(--gold-light); font-size:18px;">لم يتم التعيين بعد</h3>
+      order.forEach(key => {
+        const item = leadership[key];
+        if (!item) return;
+        const roleLabel = key === "emperor" ? "الإمبراطور" : "نائب الإمبراطور";
+        html += `
+          <div class="rank-card-full" data-leader="${key}">
+            <div class="rank-card-banner">
+              ${item.avatar ? `<img src="${item.avatar}" alt="${item.title}" loading="lazy">` : fleurSVG("hero-fleur")}
+            </div>
+            <div class="rank-card-body" style="text-align:center;">
+              <div style="color:#e08aff; font-size:13px; font-weight:bold;">${roleLabel}</div>
+              <h3 style="color:var(--gold-light); font-size:20px;">${item.title || roleLabel}</h3>
+              ${item.bio ? `<p style="color:var(--text-muted); font-size:14px;">${item.bio}</p>` : ""}
             </div>
           </div>
         `;
-      }
-      return `
-        <div class="card leader-card-btn" data-key="${key}" style="cursor:pointer; display:flex; align-items:center; gap:14px; border:1.5px solid var(--gold-main);">
-          ${data.avatar
-            ? `<img src="${data.avatar}" style="width:64px; height:64px; border-radius:50%; border:2px solid var(--gold-light); object-fit:cover;">`
-            : `<div style="width:64px; height:64px; border-radius:50%; border:2px solid var(--gold-light); display:flex; align-items:center; justify-content:center; background:#1a0b2e;">${getFleurSVG(30)}</div>`
-          }
-          <div>
-            <span style="color:#e08aff; font-size:13px; font-weight:bold;">${roleLabel}</span>
-            <h3 style="color:var(--gold-light); font-size:19px;">${data.title}</h3>
-            <p style="color:var(--text-muted); font-size:12px;">اضغط لعرض التصميم والتفاصيل</p>
-          </div>
-        </div>
-      `;
-    }).join("");
-
-    document.querySelectorAll(".leader-card-btn").forEach(card => {
-      card.addEventListener("click", () => {
-        const entry = leadersList.find(x => x.key === card.dataset.key);
-        if (entry && entry.data) openLeaderModal(entry.roleLabel, entry.data);
       });
+
+      leadershipContainer.innerHTML = html;
+
+      document.querySelectorAll("[data-leader]").forEach(card => {
+        card.addEventListener("click", () => {
+          const key = card.getAttribute("data-leader");
+          const item = leadership[key];
+          if (!item) return;
+          document.getElementById("leaderModalTitle").textContent = item.title || "";
+          document.getElementById("leaderModalRole").textContent = key === "emperor" ? "الإمبراطور" : "نائب الإمبراطور";
+          document.getElementById("leaderModalBio").textContent = item.bio || "";
+          const vidWrap = document.getElementById("leaderModalVideoWrap");
+          if (item.video) {
+            vidWrap.innerHTML = `<video src="${item.video}" controls autoplay loop playsinline preload="metadata" style="width:100%; border-radius:12px; max-height:280px; background:#000;"></video>`;
+          } else if (item.avatar) {
+            vidWrap.innerHTML = `<img src="${item.avatar}" style="width:100%; border-radius:12px; max-height:260px; object-fit:cover;">`;
+          } else {
+            vidWrap.innerHTML = "";
+          }
+          const profBtn = document.getElementById("leaderModalProfileBtn");
+          if (item.username) {
+            profBtn.href = `profile?u=${encodeURIComponent(item.username)}`;
+            profBtn.classList.remove("hidden");
+          } else if (item.phone) {
+            profBtn.href = `profile?phone=${encodeURIComponent(item.phone)}`;
+            profBtn.classList.remove("hidden");
+          } else {
+            profBtn.classList.add("hidden");
+          }
+          document.getElementById("leaderModal").classList.remove("hidden");
+        });
+      });
+    }
+
+    document.getElementById("closeLeaderModalBtn").addEventListener("click", () => {
+      document.getElementById("leaderModalVideoWrap").innerHTML = "";
+      document.getElementById("leaderModal").classList.add("hidden");
     });
+
+    loadLeadership();
   </script>
 </body>
 </html>
