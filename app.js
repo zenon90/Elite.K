@@ -1,6 +1,6 @@
 // ELITE EMPIRE - Core GitHub Storage + Firebase Key Sync, Classic Neon Icons, Link Previews & Audio Continuity
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, get, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, get, set, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAos4Ozh2jgsPLOj7RXp8mmdOdhuSM1wCM",
@@ -45,6 +45,25 @@ export const RANK_HIERARCHY = [
   "حامل راية",
   "متدرب"
 ];
+
+function escapeHTML(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeSafeUrl(url) {
+  try {
+    const parsed = new URL(String(url));
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.href;
+    }
+  } catch {}
+  return "";
+}
 
 export function hasRankOrAbove(userRank, minRank) {
   const userIdx = RANK_HIERARCHY.indexOf(userRank);
@@ -149,10 +168,16 @@ export function renderDesignMediaHTML(videoUrl, fallbackAvatar = "") {
           allowfullscreen></iframe>
       </div>`;
     }
-    return `<video src="${videoUrl}" controls autoplay loop playsinline preload="metadata" style="width:100%; border-radius:12px; max-height:300px; background:#000; border:1px solid var(--gold-main);"></video>`;
+    const safeVideo = sanitizeSafeUrl(videoUrl);
+    if (safeVideo) {
+      return `<video src="${escapeHTML(safeVideo)}" controls autoplay loop playsinline preload="metadata" style="width:100%; border-radius:12px; max-height:300px; background:#000; border:1px solid var(--gold-main);"></video>`;
+    }
   }
   if (fallbackAvatar) {
-    return `<img src="${fallbackAvatar}" style="width:100%; border-radius:12px; max-height:260px; object-fit:cover; border:1px solid var(--gold-main);">`;
+    const safeAvatar = sanitizeSafeUrl(fallbackAvatar);
+    if (safeAvatar) {
+      return `<img src="${escapeHTML(safeAvatar)}" style="width:100%; border-radius:12px; max-height:260px; object-fit:cover; border:1px solid var(--gold-main);">`;
+    }
   }
   return "";
 }
@@ -200,7 +225,7 @@ export function infinityLoaderHTML(label = "") {
       <span class="orb orb-gold"></span>
       <span class="orb orb-purple"></span>
     </div>
-    ${label ? `<div style="margin-top:10px; font-size:13px; color:var(--text-muted);">${label}</div>` : ""}
+    ${label ? `<div style="margin-top:10px; font-size:13px; color:var(--text-muted);">${escapeHTML(label)}</div>` : ""}
   </div>`;
 }
 
@@ -223,6 +248,24 @@ function decodeBase64UTF8(b64) {
   return new TextDecoder().decode(bytes);
 }
 
+async function fetchLatestFileSha(cleanPath, headers) {
+  const check = await fetch(
+    `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${cleanPath}?ref=${GH_BRANCH}&t=${Date.now()}`,
+    { headers }
+  );
+  if (check.ok) {
+    const info = await check.json();
+    if (info.sha) {
+      shaCache.set(cleanPath, info.sha);
+      return info.sha;
+    }
+  } else if (check.status === 404) {
+    shaCache.delete(cleanPath);
+    return null;
+  }
+  return null;
+}
+
 export async function ghGet(path, forceFresh = false) {
   const cleanPath = `db/${path.replace(/^\/+|\/+$/g, "")}.json`;
   const cached = memCache.get(cleanPath);
@@ -237,6 +280,7 @@ export async function ghGet(path, forceFresh = false) {
   try {
     const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${cleanPath}?ref=${GH_BRANCH}&t=${Date.now()}`, { headers });
     if (res.status === 404) {
+      shaCache.delete(cleanPath);
       memCache.set(cleanPath, { data: null, time: Date.now() });
       return null;
     }
@@ -248,7 +292,9 @@ export async function ghGet(path, forceFresh = false) {
     if (json.sha) shaCache.set(cleanPath, json.sha);
     const parsed = json.content ? JSON.parse(decodeBase64UTF8(json.content)) : null;
     memCache.set(cleanPath, { data: parsed, time: Date.now() });
-    localStorage.setItem(`elite_cache_${cleanPath}`, JSON.stringify(parsed));
+    try {
+      localStorage.setItem(`elite_cache_${cleanPath}`, JSON.stringify(parsed));
+    } catch {}
     return parsed;
   } catch {
     const localFallback = localStorage.getItem(`elite_cache_${cleanPath}`);
@@ -258,9 +304,6 @@ export async function ghGet(path, forceFresh = false) {
 
 export async function ghSet(path, data) {
   const cleanPath = `db/${path.replace(/^\/+|\/+$/g, "")}.json`;
-  memCache.set(cleanPath, { data, time: Date.now() });
-  localStorage.setItem(`elite_cache_${cleanPath}`, JSON.stringify(data));
-
   const token = await syncGitHubTokenFromCloud(false);
   if (!token) throw new Error("مفتاح GitHub غير مفعل. يرجى وضعه وتشغيله من لوحة تحكم المطور.");
 
@@ -270,27 +313,31 @@ export async function ghSet(path, data) {
     "Content-Type": "application/json"
   };
 
-  let sha = shaCache.get(cleanPath);
-  if (!sha) {
-    const check = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${cleanPath}?ref=${GH_BRANCH}`, { headers });
-    if (check.ok) {
-      const info = await check.json();
-      sha = info.sha;
-    }
-  }
+  const encodedContent = encodeBase64UTF8(JSON.stringify(data, null, 2));
 
-  const body = {
-    message: `Update ${cleanPath}`,
-    content: encodeBase64UTF8(JSON.stringify(data, null, 2)),
-    branch: GH_BRANCH
+  const attemptPut = async (sha) => {
+    const body = {
+      message: `Update ${cleanPath}`,
+      content: encodedContent,
+      branch: GH_BRANCH
+    };
+    if (sha) body.sha = sha;
+    return fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${cleanPath}`, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(body)
+    });
   };
-  if (sha) body.sha = sha;
 
-  const putRes = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${cleanPath}`, {
-    method: "PUT",
-    headers,
-    body: JSON.stringify(body)
-  });
+  let sha = shaCache.get(cleanPath) || (await fetchLatestFileSha(cleanPath, headers));
+  let putRes = await attemptPut(sha);
+
+  // Auto-resolve 409/422 SHA conflict by fetching the newest SHA once
+  if (putRes.status === 409 || putRes.status === 422) {
+    shaCache.delete(cleanPath);
+    sha = await fetchLatestFileSha(cleanPath, headers);
+    putRes = await attemptPut(sha);
+  }
 
   if (!putRes.ok) {
     const errText = await putRes.text();
@@ -299,6 +346,11 @@ export async function ghSet(path, data) {
 
   const resJson = await putRes.json();
   if (resJson.content?.sha) shaCache.set(cleanPath, resJson.content.sha);
+
+  memCache.set(cleanPath, { data, time: Date.now() });
+  try {
+    localStorage.setItem(`elite_cache_${cleanPath}`, JSON.stringify(data));
+  } catch {}
   return data;
 }
 
@@ -306,7 +358,11 @@ export async function uploadMediaToGitHub(file, folder = "general") {
   const token = await syncGitHubTokenFromCloud(false);
   if (!token) throw new Error("يرجى وضع مفتاح GitHub وتشغيله في لوحة تحكم المطور أولاً.");
 
-  const ext = (file.name.split(".").pop() || "bin").toLowerCase();
+  if (file.size > 24 * 1024 * 1024) {
+    throw new Error("حجم الملف يتجاوز الحد الأقصى المسموح به (24 ميجابايت).");
+  }
+
+  const ext = (file.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "bin";
   const safeName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const fullPath = `media/${folder}/${safeName}`;
 
@@ -383,7 +439,8 @@ export function extractFirstUrl(text) {
 }
 
 export async function buildLinkPreviewHTML(text) {
-  const url = extractFirstUrl(text);
+  const rawUrl = extractFirstUrl(text);
+  const url = sanitizeSafeUrl(rawUrl);
   if (!url) return "";
 
   let meta = previewCache.get(url);
@@ -393,10 +450,11 @@ export async function buildLinkPreviewHTML(text) {
       if (res.ok) {
         const json = await res.json();
         if (json.status === "success" && json.data) {
+          const rawImg = json.data.image?.url || json.data.logo?.url || "";
           meta = {
             title: json.data.title || new URL(url).hostname,
             description: json.data.description || url,
-            image: json.data.image?.url || json.data.logo?.url || "",
+            image: sanitizeSafeUrl(rawImg),
             domain: new URL(url).hostname
           };
         }
@@ -413,21 +471,41 @@ export async function buildLinkPreviewHTML(text) {
     previewCache.set(url, meta);
   }
 
-  return `<a href="${url}" target="_blank" rel="noopener" class="link-preview-card">
-    ${meta.image ? `<img src="${meta.image}" class="link-preview-img" alt="preview" loading="lazy">` : ""}
+  return `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="link-preview-card">
+    ${meta.image ? `<img src="${escapeHTML(meta.image)}" class="link-preview-img" alt="preview" loading="lazy">` : ""}
     <div class="link-preview-body">
-      <div class="link-preview-domain">${meta.domain}</div>
-      <div class="link-preview-title">${meta.title}</div>
-      <div class="link-preview-desc">${meta.description}</div>
+      <div class="link-preview-domain">${escapeHTML(meta.domain)}</div>
+      <div class="link-preview-title">${escapeHTML(meta.title)}</div>
+      <div class="link-preview-desc">${escapeHTML(meta.description)}</div>
     </div>
   </a>`;
 }
 
-// Presence System
+// Realtime Presence System (Backed by Firebase RTDB to prevent GitHub race conditions)
+const livePresenceMap = new Map();
+let presenceListenerStarted = false;
+
+function ensurePresenceListener() {
+  if (presenceListenerStarted) return;
+  presenceListenerStarted = true;
+  try {
+    onValue(ref(fbDb, "presence"), (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.val() || {};
+      for (const [phone, ts] of Object.entries(data)) {
+        livePresenceMap.set(String(phone), Number(ts || 0));
+      }
+    });
+  } catch {}
+}
+
 export function formatPresenceText(userObj, viewerIsPrivileged = false) {
   if (!userObj) return "";
+  ensurePresenceListener();
   if (userObj.hidePresence && !viewerIsPrivileged) return "";
-  const lastSeen = Number(userObj.lastSeen || 0);
+  const phoneKey = String(userObj.phone || "");
+  const rtdbSeen = livePresenceMap.get(phoneKey) || 0;
+  const lastSeen = Math.max(Number(userObj.lastSeen || 0), rtdbSeen);
   if (!lastSeen) return "غير متصل";
   if (Date.now() - lastSeen <= 45000) return "متصل الآن";
   const d = new Date(lastSeen);
@@ -437,19 +515,16 @@ export function formatPresenceText(userObj, viewerIsPrivileged = false) {
 }
 
 function startPresenceHeartbeat() {
+  ensurePresenceListener();
   const user = getCurrentUser();
   if (!user || !user.phone) return;
   const beat = async () => {
     try {
-      const users = (await ghGet("users")) || {};
-      if (users[user.phone]) {
-        users[user.phone].lastSeen = Date.now();
-        await ghSet("users", users);
-      }
+      await set(ref(fbDb, `presence/${user.phone}`), Date.now());
     } catch {}
   };
   beat();
-  setInterval(beat, 30000);
+  setInterval(beat, 25000);
 }
 
 // Always Dark Mode
@@ -474,7 +549,12 @@ function initFloatingAudio() {
   audio.loop = true;
   const savedTime = parseFloat(sessionStorage.getItem("elite_audio_time") || "0");
   const isPaused = localStorage.getItem("elite_audio_paused") === "true";
-  if (savedTime > 0) audio.currentTime = savedTime;
+
+  audio.addEventListener("loadedmetadata", () => {
+    if (savedTime > 0 && Number.isFinite(audio.duration) && savedTime < audio.duration) {
+      audio.currentTime = savedTime;
+    }
+  });
 
   const btn = document.createElement("button");
   btn.className = "floating-audio-btn";
@@ -498,7 +578,6 @@ function initFloatingAudio() {
         if (localStorage.getItem("elite_audio_paused") !== "true") {
           audio.play().then(updateState).catch(() => {});
         }
-        document.removeEventListener("click", unlock);
       };
       document.addEventListener("click", unlock, { once: true });
     });
@@ -516,9 +595,14 @@ function initFloatingAudio() {
     }
   });
 
-  window.addEventListener("beforeunload", () => {
-    sessionStorage.setItem("elite_audio_time", String(audio.currentTime || 0));
-  });
+  const savePosition = () => {
+    if (!audio.paused) {
+      sessionStorage.setItem("elite_audio_time", String(audio.currentTime || 0));
+    }
+  };
+  setInterval(savePosition, 2000);
+  window.addEventListener("pagehide", savePosition);
+  window.addEventListener("beforeunload", savePosition);
 }
 
 async function runAutoCleanup() {
@@ -531,7 +615,7 @@ async function runAutoCleanup() {
     const sevenDays = 7 * 24 * 60 * 60 * 1000;
     const thirtyDays = 30 * 24 * 60 * 60 * 1000;
 
-    const chats = await ghGet("chats");
+    const chats = await ghGet("chats", true);
     if (chats) {
       let changed = false;
       for (const roomId of Object.keys(chats)) {
@@ -547,7 +631,7 @@ async function runAutoCleanup() {
     }
 
     for (const feedKey of ["news", "adminPosts"]) {
-      const posts = await ghGet(feedKey);
+      const posts = await ghGet(feedKey, true);
       if (posts) {
         let changed = false;
         for (const pid of Object.keys(posts)) {
@@ -582,7 +666,7 @@ export function initLayout(activePage = "") {
         ${fleurSVG("fleur-emblem")}
       </a>
       <a href="${user ? "profile" : "auth"}" class="profile-avatar-btn" title="الملف الشخصي">
-        ${user && user.avatar ? `<img src="${user.avatar}" alt="avatar">` : fleurSVG("fleur-emblem")}
+        ${user && user.avatar && sanitizeSafeUrl(user.avatar) ? `<img src="${escapeHTML(sanitizeSafeUrl(user.avatar))}" alt="avatar">` : fleurSVG("fleur-emblem")}
       </a>
     </header>
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -647,7 +731,7 @@ export function initLayout(activePage = "") {
 
   const footerHTML = `
     <footer class="glass-footer">
-        <a href="https://wa.me/201117092028" target="_blank" class="blackhole-section">
+        <a href="https://wa.me/201117092028" target="_blank" rel="noopener noreferrer" class="blackhole-section">
             <svg class="blackhole-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
                 <ellipse cx="100" cy="100" rx="85" ry="26" fill="none" stroke="#e08aff" stroke-width="3" transform="rotate(-20 100 100)" />
                 <ellipse cx="100" cy="100" rx="70" ry="20" fill="none" stroke="#b026ff" stroke-width="2" transform="rotate(-20 100 100)" />
@@ -685,11 +769,13 @@ export function initLayout(activePage = "") {
   document.getElementById("downloadApkBtn")?.addEventListener("click", async (e) => {
     e.preventDefault();
     const apkData = await ghGet("settings/apkFile");
-    if (apkData && apkData.url) {
+    const safeApkUrl = apkData && sanitizeSafeUrl(apkData.url);
+    if (safeApkUrl) {
       const a = document.createElement("a");
-      a.href = apkData.url;
+      a.href = safeApkUrl;
       a.download = apkData.name || "ELITE_EMPIRE.apk";
       a.target = "_blank";
+      a.rel = "noopener noreferrer";
       a.click();
     } else {
       alert("لم يتم رفع ملف التطبيق APK بعد من قبل المطور.");
@@ -709,7 +795,7 @@ export async function updateUnreadBadges() {
     const chats = (await ghGet("chats")) || {};
     let unreadMsgs = 0;
     for (const roomId of Object.keys(chats)) {
-      if (!roomId.includes(user.phone)) continue;
+      if (!roomId.includes(String(user.phone))) continue;
       const msgs = chats[roomId]?.messages || {};
       for (const m of Object.values(msgs)) {
         if (m.senderPhone !== user.phone && !m.read) unreadMsgs++;
