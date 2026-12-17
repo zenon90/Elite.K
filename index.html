@@ -9,14 +9,17 @@
 </head>
 <body>
   <main class="container">
+    <!-- Hero Card -->
     <div class="card hero-card">
       <div id="heroEmblem"></div>
       <div class="hero-title">ELITE</div>
-      <p style="color:var(--text-muted); margin-top:8px;">الموقع الرسمي لمملكة إيليت إهداء من نائب الإمبراطور كرولو</p>
+      <p style="color:var(--text-muted); margin-top:8px; font-size:15px;">الموقع الرسمي لمملكة إيليت إهداء من نائب الإمبراطور كرولو</p>
     </div>
 
+    <!-- Leadership Stack (Emperor & Vice-Emperor with Top-Half Image) -->
     <div id="leadershipContainer" class="stack-list"></div>
 
+    <!-- Main Sections Stack -->
     <div class="stack-list" id="sectionsStack">
       <a href="ranks" class="section-card">
         <div id="icoRanks"></div>
@@ -56,6 +59,7 @@
     </div>
   </main>
 
+  <!-- Leader Details & Video Modal -->
   <div class="modal-backdrop hidden" id="leaderModal">
     <div class="modal-box">
       <div id="leaderModalVideoWrap" style="margin-bottom:14px;"></div>
@@ -64,13 +68,13 @@
       <p id="leaderModalBio" style="color:var(--text-main); line-height:1.7; margin:12px 0; text-align:center;"></p>
       <div style="display:flex; gap:10px; margin-top:14px;">
         <a id="leaderModalProfileBtn" href="#" class="btn btn-gold" style="flex:1;">زيارة الملف الشخصي</a>
-        <button id="closeLeaderModalBtn" class="btn" style="flex:1;">إغلاق</button>
+        <button type="button" id="closeLeaderModalBtn" class="btn" style="flex:1;">إغلاق</button>
       </div>
     </div>
   </div>
 
   <script type="module">
-    import { initLayout, getCurrentUser, isDeveloperUser, hasRankOrAbove, RANK_HIERARCHY, fleurSVG, neonIcon, infinityLoaderHTML, renderDesignMediaHTML, ghGet } from "./app.js";
+    import { initLayout, getCurrentUser, isDeveloperUser, hasRankOrAbove, RANK_HIERARCHY, fleurSVG, neonIcon, infinityLoaderHTML, ghGet } from "./app.js";
 
     initLayout("index");
 
@@ -105,10 +109,11 @@
         const item = leadership[key];
         if (!item) return;
         const roleLabel = key === "emperor" ? "الإمبراطور" : "نائب الإمبراطور";
+        const imgUrl = item.avatar || item.image || item.thumb || "";
         html += `
           <div class="rank-card-full" data-leader="${key}">
             <div class="rank-card-banner">
-              ${item.avatar ? `<img src="${item.avatar}" alt="${item.title}" loading="lazy">` : fleurSVG("hero-fleur")}
+              ${imgUrl ? `<img src="${imgUrl}" alt="${item.title || roleLabel}" loading="lazy">` : fleurSVG("hero-fleur")}
             </div>
             <div class="rank-card-body" style="text-align:center;">
               <div style="color:#e08aff; font-size:13px; font-weight:bold;">${roleLabel}</div>
@@ -126,10 +131,30 @@
           const key = card.getAttribute("data-leader");
           const item = leadership[key];
           if (!item) return;
+
           document.getElementById("leaderModalTitle").textContent = item.title || "";
           document.getElementById("leaderModalRole").textContent = key === "emperor" ? "الإمبراطور" : "نائب الإمبراطور";
           document.getElementById("leaderModalBio").textContent = item.bio || "";
-          document.getElementById("leaderModalVideoWrap").innerHTML = renderDesignMediaHTML(item.video, item.avatar);
+
+          const vidWrap = document.getElementById("leaderModalVideoWrap");
+          const videoSrc = item.video || item.videoUrl || item.editVideo || "";
+          const imgSrc = item.avatar || item.image || item.thumb || "";
+
+          if (videoSrc) {
+            vidWrap.innerHTML = `<video id="activeLeaderVid" src="${videoSrc}" controls autoplay loop playsinline preload="auto" style="width:100%; border-radius:12px; max-height:300px; background:#000; display:block;"></video>`;
+            const vEl = document.getElementById("activeLeaderVid");
+            if (vEl) {
+              vEl.muted = false;
+              vEl.play().catch(() => {
+                vEl.muted = true;
+                vEl.play().catch(() => {});
+              });
+            }
+          } else if (imgSrc) {
+            vidWrap.innerHTML = `<img src="${imgSrc}" style="width:100%; border-radius:12px; max-height:260px; object-fit:cover; display:block;">`;
+          } else {
+            vidWrap.innerHTML = "";
+          }
 
           const profBtn = document.getElementById("leaderModalProfileBtn");
           if (item.username) {
@@ -141,12 +166,15 @@
           } else {
             profBtn.classList.add("hidden");
           }
+
           document.getElementById("leaderModal").classList.remove("hidden");
         });
       });
     }
 
     document.getElementById("closeLeaderModalBtn").addEventListener("click", () => {
+      const vEl = document.getElementById("activeLeaderVid");
+      if (vEl) vEl.pause();
       document.getElementById("leaderModalVideoWrap").innerHTML = "";
       document.getElementById("leaderModal").classList.add("hidden");
     });
