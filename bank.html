@@ -1,138 +1,265 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ELITE BANK</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="manifest" href="manifest.json">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بنك الإمبراطورية - ELITE EMPIRE</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="container">
-    <div class="card" style="text-align:center; border-color:var(--gold-light);">
-      <h2 style="color:var(--gold-light); display:flex; align-items:center; justify-content:center; gap:8px;">
-        <span id="bankHeadIcon"></span> بنك إيليت
-      </h2>
+  <main class="page-wrap">
+    <div id="loadingBox" class="loading-wrap">
+      <div class="loading-card"><span class="infinity-loop">∞</span></div>
+      <div class="loading-card"><span class="infinity-loop">∞</span></div>
     </div>
 
-    <!-- Balance & Transactions Card -->
-    <div id="userBankArea"></div>
+    <section id="bankContent" class="hidden">
+      <div class="card hero-card">
+        <div class="neon-icon-box" data-neon-icon="bank" style="margin:0 auto 10px;"></div>
+        <h2 style="margin:0;color:var(--gold-light);">بنك إمبراطورية ELITE</h2>
+      </div>
 
-    <!-- Bank Supervisor Control Card -->
-    <div class="card hidden" id="bankAdminCard" style="border-color:var(--gold-light);">
-      <h3 style="color:var(--gold-light); margin-bottom:12px;">إدارة الخزينة (مشرف البنك)</h3>
-      <label>رقم هاتف العضو (مع رمز الدولة)</label>
-      <input type="tel" id="txTargetPhone" placeholder="مثال: 201117092028">
+      <div id="myWalletBox" class="card" style="margin-top:14px;"></div>
 
-      <label>نوع العملية</label>
-      <select id="txTypeSelect">
-        <option value="add">إضافة رصيد (+)</option>
-        <option value="deduct">خصم رصيد (-)</option>
-      </select>
+      <div id="supervisorBox" class="card hidden" style="margin-top:14px;">
+        <h3 style="margin-top:0;color:var(--gold-light);">إدارة الخزينة (مشرف البنك)</h3>
+        <div class="form-group">
+          <label>رقم هاتف العضو (مع رمز الدولة)</label>
+          <input id="txPhone" type="tel" class="input" placeholder="مثال: +201117092028" />
+        </div>
+        <div class="form-group">
+          <label>نوع العملية</label>
+          <select id="txType" class="select">
+            <option value="add">إضافة رصيد (+)</option>
+            <option value="sub">خصم رصيد (-)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>المبلغ (بيلي)</label>
+          <input id="txAmount" type="number" class="input" min="1" placeholder="أدخل المبلغ..." />
+        </div>
+        <div class="form-group">
+          <label>السبب / الوصف</label>
+          <input id="txReason" type="text" class="input" placeholder="مكافأة تفاعل / فوز في فعالية..." />
+        </div>
+        <div class="form-group">
+          <label>توقيع مشرف البنك</label>
+          <input id="txSignature" type="text" class="input" placeholder="اسمك أو توقيعك الرسمي..." />
+        </div>
+        <button id="execTxBtn" type="button" class="btn btn-gold" style="width:100%;">تنفيذ العملية المالية</button>
+      </div>
 
-      <label>المبلغ (EXP)</label>
-      <input type="number" id="txAmountInput" min="1" placeholder="1000">
-
-      <label>السبب / الوصف</label>
-      <input type="text" id="txReasonInput" placeholder="مكافأة فعالية / رسوم...">
-
-      <label>توقيع مشرف البنك</label>
-      <input type="text" id="txSignatureInput" placeholder="اكتب اسمك أو توقيعك">
-
-      <button type="button" class="btn btn-gold" id="executeTxBtn" style="width:100%;">تنفيذ العملية المالية</button>
-    </div>
+      <div class="card" style="margin-top:14px;">
+        <h3 style="margin-top:0;color:var(--gold-light);">سجل المعاملات</h3>
+        <div id="txHistoryList" style="display:grid;gap:10px;"></div>
+      </div>
+    </section>
   </main>
 
   <script type="module">
-    import { initLayout, getCurrentUser, isDeveloperUser, neonIcon, infinityLoaderHTML, ghGet, ghSet } from "./app.js";
+    import {
+      initLayout,
+      ghGet,
+      ghSet,
+      getCurrentUser,
+      getEffectiveRole,
+      showToast,
+      escapeHtml,
+      formatTime,
+      generateId
+    } from './app.js';
 
-    initLayout("bank");
-    document.getElementById("bankHeadIcon").innerHTML = neonIcon("bank", "neon-icon");
+    initLayout('bank');
 
-    const user = getCurrentUser();
-    const userBankArea = document.getElementById("userBankArea");
+    const loadingBox = document.getElementById('loadingBox');
+    const bankContent = document.getElementById('bankContent');
+    const myWalletBox = document.getElementById('myWalletBox');
+    const supervisorBox = document.getElementById('supervisorBox');
+    const txHistoryList = document.getElementById('txHistoryList');
+
+    let bankData = { balances: {}, transactions: [] };
+    let usersList = [];
+    let empireConfig = {};
+
+    function normalizePhone(p) {
+      return String(p || '').replace(/[^0-9]/g, '');
+    }
 
     async function loadBank() {
-      if (!user) {
-        userBankArea.innerHTML = `<div class="card" style="text-align:center;">
-          <p style="color:var(--text-muted); margin-bottom:12px;">يرجى تسجيل الدخول لعرض رصيدك ومعاملاتك في البنك.</p>
-          <a href="auth" class="btn btn-gold">تسجيل الدخول</a>
-        </div>`;
+      try {
+        const [bRes, uRes, cRes] = await Promise.all([
+          ghGet('data/bank.json', { balances: {}, transactions: [] }),
+          ghGet('data/users.json', []),
+          ghGet('data/config.json', {})
+        ]);
+        bankData = bRes && typeof bRes === 'object' ? bRes : { balances: {}, transactions: [] };
+        if (!bankData.balances) bankData.balances = {};
+        if (!Array.isArray(bankData.transactions)) bankData.transactions = [];
+        usersList = Array.isArray(uRes) ? uRes : [];
+        empireConfig = cRes && typeof cRes === 'object' ? cRes : {};
+      } catch (e) {
+        console.error(e);
+      }
+
+      const me = getCurrentUser();
+      const role = getEffectiveRole();
+      const myPhoneKey = me ? normalizePhone(me.phone) : '';
+      const isSupervisor = Boolean(
+        me && (
+          role === 'dev' ||
+          role === 'emperor' ||
+          role === 'vice' ||
+          (empireConfig.bankSupervisorPhone && normalizePhone(empireConfig.bankSupervisorPhone) === myPhoneKey)
+        )
+      );
+
+      if (isSupervisor) {
+        supervisorBox.classList.remove('hidden');
+      } else {
+        supervisorBox.classList.add('hidden');
+      }
+
+      renderWallet(me, myPhoneKey);
+      renderHistory(me, myPhoneKey, isSupervisor);
+
+      loadingBox.classList.add('hidden');
+      bankContent.classList.remove('hidden');
+    }
+
+    function renderWallet(me, myPhoneKey) {
+      const supName = empireConfig.bankSupervisorName || 'غير معين حالياً';
+      if (!me) {
+        myWalletBox.innerHTML = `
+          <div style="text-align:center;">
+            <p class="muted" style="margin:0 0 10px;">سجل الدخول لعرض رصيدك ورقم حسابك البنكي</p>
+            <div class="badge" style="border-color:var(--gold);color:var(--gold-light);">مشرف البنك المعتمد: ${escapeHtml(supName)}</div>
+          </div>
+        `;
         return;
       }
 
-      userBankArea.innerHTML = infinityLoaderHTML();
-      const bankData = (await ghGet("bank")) || {};
-      const supervisors = (await ghGet("supervisors")) || {};
-      const bankMods = supervisors.bank || [];
-
-      const canManageBank = isDeveloperUser(user) || user.isEmperor || user.isViceEmperor || bankMods.includes(String(user.phone));
-      if (canManageBank) {
-        document.getElementById("bankAdminCard").classList.remove("hidden");
-      }
-
-      const myAccount = bankData[user.phone] || { balance: 0, transactions: [] };
-      const txs = (myAccount.transactions || []).slice().reverse();
-
-      userBankArea.innerHTML = `
-        <div class="card" style="text-align:center; background:radial-gradient(circle, rgba(212,175,55,0.18), rgba(14,9,26,0.95)); border-color:var(--gold-light);">
-          <div style="color:var(--text-muted); font-size:14px;">الرصيد الحالي لحساب ${user.name || user.username}</div>
-          <div style="font-size:34px; font-weight:900; color:var(--gold-light); margin:10px 0; text-shadow:0 0 12px var(--neon-purple);">
-            ${Number(myAccount.balance || 0).toLocaleString("en-US")} EXP
+      const bal = Number(bankData.balances[myPhoneKey] || 0);
+      myWalletBox.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div class="muted" style="font-size:12px;">صاحب الحساب</div>
+            <div style="font-weight:900;font-size:16px;color:#fff;">${escapeHtml(me.name || me.username || 'عضو إيليت')}</div>
+            <div class="muted" style="font-size:12px;margin-top:2px;">رقم الحساب: <span dir="ltr">${escapeHtml(me.phone || myPhoneKey)}</span></div>
           </div>
-          <div style="font-size:12px; color:#e08aff;">رقم الحساب: ${user.phone}</div>
+          <div style="text-align:left;">
+            <div class="muted" style="font-size:12px;">الرصيد الحالي</div>
+            <div style="font-weight:900;font-size:22px;color:var(--gold-light);">${bal.toLocaleString()} بيلي</div>
+          </div>
         </div>
-
-        <div class="card">
-          <h3 style="color:var(--gold-light); margin-bottom:10px;">سجل المعاملات المالية</h3>
-          ${txs.length === 0
-            ? `<p style="color:var(--text-muted); font-size:14px;">لا توجد معاملات مسجلة على حسابك حتى الآن.</p>`
-            : txs.map(t => `
-                <div style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(212,175,55,0.25); margin-bottom:8px;">
-                  <div style="display:flex; justify-content:space-between; font-weight:bold; color:${t.type === "add" ? "#4ade80" : "#f87171"};">
-                    <span>${t.type === "add" ? "إيداع (+)" : "خصم (-)"}</span>
-                    <span>${Number(t.amount).toLocaleString("en-US")} EXP</span>
-                  </div>
-                  <div style="font-size:13px; color:var(--text-main); margin-top:4px;">${t.reason || "معاملة بنكية"}</div>
-                  <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-top:6px;">
-                    <span>توقيع مشرف البنك: <strong style="color:var(--gold-light);">${t.signature || "إدارة البنك"}</strong></span>
-                    <span>${new Date(t.timestamp).toLocaleDateString("ar-EG")}</span>
-                  </div>
-                </div>
-              `).join("")
-          }
+        <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:var(--gold-light);">
+          مشرف البنك المعتمد: ${escapeHtml(supName)}
         </div>
       `;
     }
 
-    document.getElementById("executeTxBtn").addEventListener("click", async () => {
-      const targetPhone = document.getElementById("txTargetPhone").value.replace(/[^0-9]/g, "");
-      const type = document.getElementById("txTypeSelect").value;
-      const amount = Number(document.getElementById("txAmountInput").value);
-      const reason = document.getElementById("txReasonInput").value.trim();
-      const signature = document.getElementById("txSignatureInput").value.trim();
+    function renderHistory(me, myPhoneKey, isSupervisor) {
+      const list = isSupervisor
+        ? bankData.transactions
+        : bankData.transactions.filter(t => normalizePhone(t.phone) === myPhoneKey);
 
-      if (!targetPhone || !amount || amount <= 0) return alert("يرجى إدخال رقم الهاتف والمبلغ بشكل صحيح.");
+      if (!list.length) {
+        txHistoryList.innerHTML = `<p class="muted" style="text-align:center;margin:10px 0;">لا توجد معاملات مسجلة حتى الآن.</p>`;
+        return;
+      }
 
-      const bankData = (await ghGet("bank")) || {};
-      const acc = bankData[targetPhone] || { balance: 0, transactions: [] };
-      const currentBal = Number(acc.balance || 0);
-      acc.balance = type === "add" ? currentBal + amount : Math.max(0, currentBal - amount);
-      acc.transactions = acc.transactions || [];
-      acc.transactions.push({
-        type,
-        amount,
-        reason: reason || (type === "add" ? "إضافة رصيد" : "خصم رصيد"),
-        signature: signature || (user.name || "مشرف البنك"),
-        timestamp: Date.now()
-      });
-      bankData[targetPhone] = acc;
+      txHistoryList.innerHTML = list.slice().reverse().map(tx => {
+        const isAdd = tx.type === 'add';
+        const color = isAdd ? '#4ade80' : '#f87171';
+        const sign = isAdd ? '+' : '-';
+        return `
+          <div class="card" style="padding:12px;border-color:rgba(212,175,55,0.28);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="color:${color};font-size:15px;">${sign}${Number(tx.amount || 0).toLocaleString()} بيلي</strong>
+              <span class="muted" style="font-size:11px;">${escapeHtml(formatTime(tx.createdAt))}</span>
+            </div>
+            <div style="font-size:13px;margin-top:4px;color:#fff;">${escapeHtml(tx.reason || 'معاملة بنكية')}</div>
+            <div class="muted" style="font-size:11px;margin-top:4px;">
+              العضو: ${escapeHtml(tx.targetName || tx.phone || '')} • توقيع المشرف: <span style="color:var(--gold-light);">${escapeHtml(tx.signature || '')}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
 
-      await ghSet("bank", bankData);
-      alert("تم تنفيذ العملية المالية وتحديث الرصيد بنجاح.");
-      document.getElementById("txAmountInput").value = "";
-      document.getElementById("txReasonInput").value = "";
-      await loadBank();
+    document.getElementById('execTxBtn')?.addEventListener('click', async () => {
+      const rawPhone = document.getElementById('txPhone').value.trim();
+      const phoneKey = normalizePhone(rawPhone);
+      const type = document.getElementById('txType').value;
+      const amount = Number(document.getElementById('txAmount').value);
+      const reason = document.getElementById('txReason').value.trim();
+      const signature = document.getElementById('txSignature').value.trim();
+
+      if (!phoneKey || !amount || amount <= 0 || !reason || !signature) {
+        showToast('يرجى تعبئة جميع الحقول والتوقيع قبل التنفيذ', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('execTxBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري تنفيذ العملية...';
+
+      try {
+        const latest = await ghGet('data/bank.json', { balances: {}, transactions: [] });
+        if (!latest.balances) latest.balances = {};
+        if (!Array.isArray(latest.transactions)) latest.transactions = [];
+
+        const currentBal = Number(latest.balances[phoneKey] || 0);
+        if (type === 'sub' && currentBal < amount) {
+          showToast('رصيد العضو غير كافٍ لإتمام الخصم', 'error');
+          btn.disabled = false;
+          btn.textContent = 'تنفيذ العملية المالية';
+          return;
+        }
+
+        const newBal = type === 'add' ? currentBal + amount : currentBal - amount;
+        latest.balances[phoneKey] = newBal;
+
+        const targetUser = usersList.find(u => normalizePhone(u.phone) === phoneKey);
+        latest.transactions.push({
+          id: generateId('tx'),
+          phone: rawPhone,
+          phoneKey,
+          targetName: targetUser ? (targetUser.name || targetUser.username) : rawPhone,
+          type,
+          amount,
+          reason,
+          signature,
+          createdAt: Date.now()
+        });
+
+        await ghSet('data/bank.json', latest, 'Bank transaction update');
+        bankData = latest;
+
+        document.getElementById('txPhone').value = '';
+        document.getElementById('txAmount').value = '';
+        document.getElementById('txReason').value = '';
+        document.getElementById('txSignature').value = '';
+
+        const me = getCurrentUser();
+        const role = getEffectiveRole();
+        const myPhoneKey = me ? normalizePhone(me.phone) : '';
+        const isSupervisor = Boolean(
+          me && (
+            role === 'dev' ||
+            role === 'emperor' ||
+            role === 'vice' ||
+            (empireConfig.bankSupervisorPhone && normalizePhone(empireConfig.bankSupervisorPhone) === myPhoneKey)
+          )
+        );
+        renderWallet(me, myPhoneKey);
+        renderHistory(me, myPhoneKey, isSupervisor);
+        showToast('تم تنفيذ العملية المالية وحفظها بنجاح', 'success');
+      } catch (err) {
+        showToast('فشل حفظ العملية: ' + (err?.message || 'خطأ غير معروف'), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'تنفيذ العملية المالية';
+      }
     });
 
     loadBank();
