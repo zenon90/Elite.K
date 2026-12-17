@@ -1,6 +1,6 @@
-// ELITE EMPIRE - Core GitHub Storage, Classic Neon Icons, Link Previews & Audio Continuity
+// ELITE EMPIRE - Core GitHub Storage (zenon90/elite.N), Classic Neon Icons, Link Previews & Audio Continuity
 const GH_OWNER = "zenon90";
-const GH_REPO = "elite.storage";
+const GH_REPO = "elite.N";
 const GH_BRANCH = "main";
 
 export const RANK_HIERARCHY = [
@@ -57,7 +57,6 @@ export function setCurrentUser(userObj) {
   }
 }
 
-// Extract YouTube ID (Supports youtube.com/shorts/ID, watch?v=ID, youtu.be/ID)
 export function extractYouTubeId(url) {
   if (!url) return null;
   const s = String(url).trim();
@@ -74,7 +73,6 @@ export function extractYouTubeId(url) {
   return null;
 }
 
-// Render Video HTML (Uploaded Video File OR YouTube Shorts Link)
 export function renderDesignMediaHTML(videoUrl, fallbackAvatar = "") {
   if (videoUrl) {
     const ytId = extractYouTubeId(videoUrl);
@@ -94,7 +92,6 @@ export function renderDesignMediaHTML(videoUrl, fallbackAvatar = "") {
   return "";
 }
 
-// Classic Drawn Neon SVG Icons & Fleur-de-lis Emblem
 export function fleurSVG(cls = "fleur-emblem") {
   return `<svg class="${cls}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
     <path d="M32 6 C27 16, 25 26, 29 36 L35 36 C39 26, 37 16, 32 6 Z"/>
@@ -141,13 +138,13 @@ export function infinityLoaderHTML(label = "") {
   </div>`;
 }
 
-// GitHub Storage Engine (zenon90/elite.storage)
+// GitHub Storage Engine (zenon90/elite.N)
 const memCache = new Map();
 const shaCache = new Map();
 const CACHE_TTL = 4000;
 
 function getGhToken() {
-  return localStorage.getItem("elite_gh_token") || "";
+  return (localStorage.getItem("elite_gh_token") || "").trim();
 }
 
 function encodeBase64UTF8(str) {
@@ -164,6 +161,26 @@ function decodeBase64UTF8(b64) {
   return new TextDecoder().decode(bytes);
 }
 
+export async function testGitHubConnection(customToken = "") {
+  const token = (customToken || getGhToken()).trim();
+  if (!token) throw new Error("يرجى إدخال مفتاح GitHub أولاً.");
+  const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}`, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`
+    }
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(`فشل الاتصال (${res.status}): ${err.message || "تأكد من صلاحية Contents: Read & Write للمستودع elite.N"}`);
+  }
+  const repo = await res.json();
+  if (repo.permissions && repo.permissions.push === false) {
+    throw new Error("المفتاح يملك صلاحية القراءة فقط. فعّل صلاحية Contents: Read and write.");
+  }
+  return true;
+}
+
 export async function ghGet(path, forceFresh = false) {
   const cleanPath = `db/${path.replace(/^\/+|\/+$/g, "")}.json`;
   const cached = memCache.get(cleanPath);
@@ -178,8 +195,10 @@ export async function ghGet(path, forceFresh = false) {
   try {
     const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${cleanPath}?ref=${GH_BRANCH}&t=${Date.now()}`, { headers });
     if (res.status === 404) {
-      memCache.set(cleanPath, { data: null, time: Date.now() });
-      return null;
+      const localFallback = localStorage.getItem(`elite_cache_${cleanPath}`);
+      const parsedLocal = localFallback ? JSON.parse(localFallback) : null;
+      memCache.set(cleanPath, { data: parsedLocal, time: Date.now() });
+      return parsedLocal;
     }
     if (!res.ok) {
       const localFallback = localStorage.getItem(`elite_cache_${cleanPath}`);
@@ -203,7 +222,7 @@ export async function ghSet(path, data) {
   localStorage.setItem(`elite_cache_${cleanPath}`, JSON.stringify(data));
 
   const token = getGhToken();
-  if (!token) return data;
+  if (!token) throw new Error("يرجى إدخال وحفظ مفتاح GitHub في لوحة تحكم المطور أولاً.");
 
   const headers = {
     Accept: "application/vnd.github+json",
@@ -211,38 +230,51 @@ export async function ghSet(path, data) {
     "Content-Type": "application/json"
   };
 
-  let sha = shaCache.get(cleanPath);
-  if (!sha) {
-    const check = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${cleanPath}?ref=${GH_BRANCH}`, { headers });
-    if (check.ok) {
-      const info = await check.json();
-      sha = info.sha;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let sha = shaCache.get(cleanPath);
+    if (!sha || attempt > 0) {
+      const check = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${cleanPath}?ref=${GH_BRANCH}&t=${Date.now()}`, { headers });
+      if (check.ok) {
+        const info = await check.json();
+        sha = info.sha;
+      } else {
+        sha = undefined;
+      }
     }
-  }
 
-  const body = {
-    message: `Update ${cleanPath}`,
-    content: encodeBase64UTF8(JSON.stringify(data, null, 2)),
-    branch: GH_BRANCH
-  };
-  if (sha) body.sha = sha;
+    const body = {
+      message: `Update ${cleanPath}`,
+      content: encodeBase64UTF8(JSON.stringify(data, null, 2)),
+      branch: GH_BRANCH
+    };
+    if (sha) body.sha = sha;
 
-  const putRes = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${cleanPath}`, {
-    method: "PUT",
-    headers,
-    body: JSON.stringify(body)
-  });
+    const putRes = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${cleanPath}`, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(body)
+    });
 
-  if (putRes.ok) {
-    const resJson = await putRes.json();
-    if (resJson.content?.sha) shaCache.set(cleanPath, resJson.content.sha);
+    if (putRes.ok) {
+      const resJson = await putRes.json();
+      if (resJson.content?.sha) shaCache.set(cleanPath, resJson.content.sha);
+      return data;
+    }
+
+    if (putRes.status === 409 && attempt === 0) {
+      shaCache.delete(cleanPath);
+      continue;
+    }
+
+    const errJson = await putRes.json().catch(() => ({}));
+    throw new Error(`فشل الحفظ في المستودع (${putRes.status}): ${errJson.message || "تأكد من صلاحيات المفتاح"}`);
   }
   return data;
 }
 
 export async function uploadMediaToGitHub(file, folder = "general") {
   const token = getGhToken();
-  if (!token) throw new Error("يرجى إدخال مفتاح GitHub في لوحة تحكم المطور أولاً.");
+  if (!token) throw new Error("يرجى إدخال وحفظ مفتاح GitHub في لوحة تحكم المطور أولاً.");
 
   const ext = (file.name.split(".").pop() || "bin").toLowerCase();
   const safeName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -270,8 +302,8 @@ export async function uploadMediaToGitHub(file, folder = "general") {
   });
 
   if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`فشل الرفع (${res.status}): ${errText}`);
+    const errJson = await res.json().catch(() => ({}));
+    throw new Error(`فشل رفع الملف (${res.status}): ${errJson.message || "تأكد من منح المفتاح صلاحية Contents: Read & Write"}`);
   }
   return `https://cdn.jsdelivr.net/gh/${GH_OWNER}/${GH_REPO}@${GH_BRANCH}/${fullPath}`;
 }
@@ -284,7 +316,7 @@ export async function clearEntireStorageSpace() {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json"
     };
-    const treeRes = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/git/trees/${GH_BRANCH}?recursive=1`, { headers });
+    const treeRes = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/git/trees/${GH_BRANCH}?recursive=1&t=${Date.now()}`, { headers });
     if (treeRes.ok) {
       const treeData = await treeRes.json();
       const files = (treeData.tree || []).filter(item => item.type === "blob" && (item.path.startsWith("db/") || item.path.startsWith("media/")));
@@ -376,7 +408,7 @@ export function formatPresenceText(userObj, viewerIsPrivileged = false) {
 
 function startPresenceHeartbeat() {
   const user = getCurrentUser();
-  if (!user || !user.phone) return;
+  if (!user || !user.phone || !getGhToken()) return;
   const beat = async () => {
     try {
       const users = (await ghGet("users")) || {};
@@ -390,21 +422,10 @@ function startPresenceHeartbeat() {
   setInterval(beat, 30000);
 }
 
+// Always Dark Imperial Mode
 export function applyThemeMode() {
-  const mode = localStorage.getItem("elite_theme_mode") || "system";
-  const hour = new Date().getHours();
-  const isNight = hour >= 18 || hour < 6;
+  localStorage.setItem("elite_theme_mode", "dark");
   document.body.classList.remove("light-mode");
-
-  if (mode === "light") {
-    document.body.classList.add("light-mode");
-  } else if (mode === "auto" && !isNight) {
-    document.body.classList.add("light-mode");
-  } else if (mode === "reverse" && isNight) {
-    document.body.classList.add("light-mode");
-  } else if (mode === "system" && window.matchMedia("(prefers-color-scheme: light)").matches) {
-    document.body.classList.add("light-mode");
-  }
 }
 
 function applyFavicon() {
@@ -471,6 +492,7 @@ function initFloatingAudio() {
 }
 
 async function runAutoCleanup() {
+  if (!getGhToken()) return;
   const lastRun = Number(localStorage.getItem("elite_last_cleanup") || 0);
   if (Date.now() - lastRun < 3600000) return;
   localStorage.setItem("elite_last_cleanup", String(Date.now()));
